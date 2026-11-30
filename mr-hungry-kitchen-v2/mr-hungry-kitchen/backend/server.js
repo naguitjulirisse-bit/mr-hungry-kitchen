@@ -2078,10 +2078,20 @@ app.post('/api/orders', async (req, res) => {
 // ------------------------------------------------------------------
 app.get('/api/orders/code/:code', (req, res) => {
   const normalizedCode = String(req.params.code || '').trim().toUpperCase();
-  const sql = 'SELECT * FROM orders WHERE UPPER(TRIM(order_code)) = ?';
-  db.query(sql, [normalizedCode], (err, results) => {
+  if (!normalizedCode) {
+    return res.status(400).json({ message: 'Order code is required.' });
+  }
+
+  const sql = `
+    SELECT order_id, order_code, table_number, items_json, total_amount, payment_method, created_at, status
+    FROM orders
+    WHERE UPPER(TRIM(order_code)) = ?
+    LIMIT 1
+  `;
+
+  loyaltyPool.query(sql, [normalizedCode], (err, results) => {
     if (err) return res.status(500).json({ message: 'Database error.' });
-    if (results.length === 0) {
+    if (!results || results.length === 0) {
       return res.status(404).json({ message: 'Order code not found.' });
     }
 
@@ -2097,25 +2107,49 @@ app.get('/api/orders/code/:code', (req, res) => {
     }
 
     const parsedItems = parseItemsJson(order.items_json);
+    const baseOrder = {
+      id: order.order_id,
+      orderCode: order.order_code,
+      tableNumber: order.table_number,
+      items: parsedItems,
+      totalAmount: order.total_amount,
+      paymentMethod: order.payment_method || 'CASH',
+      createdAt: order.created_at,
+      status
+    };
 
-    attachProductImages(parsedItems, (hydratedItems) => {
-      const formattedOrder = {
-        id: order.order_id,
-        orderCode: order.order_code,
-        tableNumber: order.table_number,
-        items: hydratedItems,
-        totalAmount: order.total_amount,
-        paymentMethod: order.payment_method || 'CASH',
-        createdAt: order.created_at,
-        status
-      };
-      attachPaymentDetails([formattedOrder], (paymentErr, ordersWithPayments) => {
-        if (paymentErr) {
-          console.error('Could not attach payment status to order:', paymentErr.message);
-          return res.status(500).json({ message: 'Could not load payment status.' });
-        }
-        res.json(ordersWithPayments[0]);
-      });
+    // Patakbuhin nang sabay ang image hydration at payment details
+    let hydratedItems = parsedItems;
+    let paymentOrder = baseOrder;
+    let doneCount = 0;
+    let responded = false;
+
+    const finishStep = (errorObj) => {
+      if (responded) return;
+      if (errorObj) {
+        responded = true;
+        console.error('Could not load order details:', errorObj.message);
+        return res.status(500).json({ message: 'Could not load order details.' });
+      }
+      doneCount += 1;
+      if (doneCount === 2) {
+        responded = true;
+        res.json({
+          ...paymentOrder,
+          items: hydratedItems
+        });
+      }
+    };
+
+    attachProductImages(parsedItems, (itemsWithImages) => {
+      hydratedItems = itemsWithImages;
+      finishStep(null);
+    });
+
+    attachPaymentDetails([baseOrder], (paymentErr, ordersWithPayments) => {
+      if (paymentErr) return finishStep(paymentErr);
+      paymentOrder = ordersWithPayments[0] || baseOrder;
+      finishStep(null);
     });
   });
 });
