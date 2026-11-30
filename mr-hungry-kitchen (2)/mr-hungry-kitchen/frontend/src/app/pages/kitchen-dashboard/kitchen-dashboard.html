@@ -1,0 +1,440 @@
+<div class="cashier-bg" (click)="showSettingsMenu = false">
+  <div class="cashier-container" (click)="$event.stopPropagation()">
+
+    <!-- SCANNED QR ORDER SUMMARY SCREEN -->
+    <section class="order-summary-screen" *ngIf="scannedOrderPreview as preview">
+      <div class="summary-top-bar">
+        <button class="summary-cancel-btn" (click)="cancelScannedOrderPreview()" title="Back to Orders">✕</button>
+        <button class="summary-done-btn" (click)="confirmScannedOrder()" [disabled]="isConfirmingOrder">
+          {{ isConfirmingOrder ? 'ACCEPTING...' : 'ACCEPT ORDER' }}
+        </button>
+      </div>
+
+      <div class="summary-board-card">
+        <div class="summary-title-pill">ORDER SUMMARY</div>
+
+        <div class="summary-body-wrapper">
+          <div class="summary-list-badge-row">
+            <span class="summary-list-badge">ORDER LIST</span>
+            <span class="summary-meta-tag" *ngIf="preview.orderCode || preview.tableNumber">
+              <ng-container *ngIf="preview.orderCode">{{ preview.orderCode }}</ng-container>
+              <ng-container *ngIf="preview.orderCode && preview.tableNumber != null"> • </ng-container>
+              <ng-container *ngIf="preview.tableNumber != null">
+                {{ preview.tableNumber > 0 ? 'DINE IN • TABLE #' + preview.tableNumber : 'TAKEOUT' }}
+              </ng-container>
+            </span>
+          </div>
+
+          <div class="summary-items-scroll">
+            <div class="summary-items-inner">
+              <div class="summary-item-entry" *ngFor="let item of preview.items">
+                <div class="summary-item-row">
+                  <div class="summary-img-frame">
+                    <div class="summary-img-white-box">
+                      <img *ngIf="item.image" [src]="item.image" [alt]="item.name" (error)="item.image = undefined" />
+                      <div *ngIf="!item.image" class="summary-img-fallback">{{ item.name }}</div>
+                    </div>
+                  </div>
+
+                  <div class="summary-detail-card">
+                    <div class="summary-item-name">
+                      {{ item.name | uppercase }}
+                    </div>
+                    <div class="summary-item-price">
+                      <ng-container *ngIf="item.isReward; else regularItemPrice">
+                        FREE REWARD • {{ item.pointsCost | number:'1.0-2' }} PT
+                      </ng-container>
+                      <ng-template #regularItemPrice>PRICE: ₱{{ (item.price || 0) | number:'1.2-2' }}</ng-template>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="summary-qty-row">
+                  <div class="summary-qty-pill">
+                    <span class="summary-qty-box">{{ item.quantity || 1 }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary-footer-row">
+            <div class="summary-total-pill">
+              <span>ESTIMATED TOTAL:</span>
+              <span class="summary-total-dashes"></span>
+              <span>₱{{ previewEstimatedTotal | number:'1.2-2' }}</span>
+            </div>
+            <div class="summary-item-price" *ngIf="previewEstimatedPoints > 0">
+              ESTIMATED LOYALTY EARNINGS: +{{ previewEstimatedPoints | number:'1.0-2' }} PT
+            </div>
+          </div>
+          <div *ngIf="scanError" role="alert" class="scan-error-msg">{{ scanError }}</div>
+        </div>
+      </div>
+    </section>
+
+    <ng-container *ngIf="!scannedOrderPreview">
+      <div *ngIf="confirmationMessage" class="scan-success-msg" role="status">{{ confirmationMessage }}</div>
+      <!-- TOP HEADER -->
+      <header class="cashier-header">
+        <div class="header-banner-group">
+          <div class="navigation-menu-wrapper">
+            <button type="button"
+                    class="home-btn"
+                    (click)="toggleNavigationMenu()"
+                    [attr.aria-expanded]="isNavigationMenuOpen"
+                    aria-haspopup="true"
+                    title="Navigation Menu">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round">
+                <line x1="8" y1="6" x2="20" y2="6"></line>
+                <line x1="8" y1="12" x2="20" y2="12"></line>
+                <line x1="8" y1="18" x2="20" y2="18"></line>
+                <circle cx="4" cy="6" r="1.5" fill="white"></circle>
+                <circle cx="4" cy="12" r="1.5" fill="white"></circle>
+                <circle cx="4" cy="18" r="1.5" fill="white"></circle>
+              </svg>
+            </button>
+            <div class="nav-dropdown-card" *ngIf="isNavigationMenuOpen">
+              <button type="button" class="nav-pill-btn" (click)="showOrdersFromMenu()">ALL ORDERS</button>
+              <button type="button" class="nav-pill-btn" (click)="openOccupancyFromMenu()">VIEW OCCUPANCY</button>
+              <button type="button" class="nav-pill-btn" (click)="openScannerFromMenu()">SCAN QR</button>
+            </div>
+          </div>
+
+          <div class="welcome-banner">
+            <h1>WELCOME, {{ cashierName }}!</h1>
+          </div>
+        </div>
+
+        <div class="logo-wrapper">
+          <img src="/logo.png" alt="Mr Hungry Kitchen" onerror="this.style.display='none'" />
+        </div>
+      </header>
+
+      <!-- MAIN SPLIT WORKSPACE -->
+      <main class="workspace-grid">
+        
+        <!-- LEFT PANEL: ALL ORDERS -->
+        <section class="orders-panel">
+          <div class="orders-header-bar">
+            <h2>ALL ORDERS</h2>
+            <button type="button"
+                    class="occupancy-pill-btn"
+                    (click)="openTablesModal()"
+                    title="View Tables 1 - 20 occupancy">
+              OCCUPANCY: {{ storeOccupancy }}% ({{ occupiedTablesCount }}/{{ TOTAL_TABLES }})
+            </button>
+          </div>
+
+          <div class="orders-scroll-area">
+            <p *ngIf="orderActionError" class="scan-error-msg" role="alert">
+              {{ orderActionError }}
+            </p>
+
+            <div *ngIf="orders.length === 0" class="empty-msg">
+              No active orders right now.
+            </div>
+
+            <div class="cashier-orders-list" *ngIf="orders.length > 0">
+              <div *ngFor="let order of orders" class="order-card-block">
+                
+                <!-- Card Header Row: TABLE # Pill + Automatic Table Occupancy State + Status -->
+                <div class="order-top-meta">
+                  <div class="order-table-badges">
+                    <span class="table-pill">
+                      {{ order.tableNumber > 0 ? 'DINE IN • TABLE #' + order.tableNumber : 'TAKEOUT' }}
+                    </span>
+                    <span *ngIf="order.tableNumber > 0"
+                          class="occupancy-state-pill"
+                          [class.state-occupied]="isTableOccupied(order.tableNumber)"
+                          [class.state-unoccupied]="!isTableOccupied(order.tableNumber)">
+                      {{ isTableOccupied(order.tableNumber) ? 'OCCUPIED' : 'UNOCCUPIED' }}
+                    </span>
+                  </div>
+
+                  <div class="status-indicator">
+                    <span class="status-label">{{ order.status }}</span>
+                    <span class="status-dot"
+                          [class.dot-served]="order.status === 'SERVED'"
+                          [class.dot-ready]="order.status === 'PREPARING'">
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Terracotta Order Card: [White Picture Box] + [Item Info Beside It] + SERVE & COMPLETE Buttons -->
+                <div class="order-main-row">
+                  <div class="food-tray">
+                    <div *ngFor="let item of order.items" class="food-item-row">
+                      
+                      <!-- White Picture Box (Left) -->
+                      <div class="food-thumb-box">
+                        <span *ngIf="item.isNew" class="new-badge">New!</span>
+                        <img *ngIf="item.image"
+                             [src]="item.image"
+                             [alt]="item.name"
+                             (error)="item.image = undefined" />
+                        <span *ngIf="!item.image" class="food-placeholder">
+                          NO IMG
+                        </span>
+                      </div>
+
+                      <!-- Item Info Beside Picture (Right) -->
+                      <div class="food-item-details">
+                        <div class="food-item-name">
+                          {{ item.name }}
+                        </div>
+                        <div class="food-item-sub">
+                          QTY: {{ item.quantity || 1 }}
+                          <span *ngIf="item.price"> • ₱{{ (item.price * (item.quantity || 1)) | number:'1.2-2' }}</span>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+
+                  <div class="order-actions-col">
+                    <!-- SERVE BUTTON: marks order served & sets table to UNOCCUPIED -->
+                    <button type="button"
+                            class="action-pill-btn"
+                            [disabled]="order.status === 'SERVED'"
+                            [style.opacity]="order.status === 'SERVED' ? '0.65' : '1'"
+                            [style.cursor]="order.status === 'SERVED' ? 'default' : 'pointer'"
+                            (click)="markOrderServed(order, $event)">
+                      {{ order.status === 'SERVED' ? 'SERVED' : 'SERVE' }}
+                    </button>
+
+                    <!-- COMPLETE BUTTON: completes order & increments COMPLETED counter -->
+                    <button type="button"
+                            class="action-pill-btn"
+                            *ngIf="order.status === 'SERVED'"
+                            (click)="completeOrder(order, $event)">
+                      COMPLETE
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT PANEL: STATUS COUNTERS -->
+        <aside class="counters-panel">
+          
+          <div class="counter-box">
+            <div class="counter-top">
+              <span class="counter-num">{{ preparingCount }}</span>
+              <svg viewBox="0 0 24 24" width="34" height="34" fill="#ffffff">
+                <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+              </svg>
+            </div>
+            <div class="counter-label">PREPARING</div>
+          </div>
+
+          <div class="counter-box">
+            <div class="counter-top">
+              <span class="counter-num">{{ servedCount }}</span>
+              <div class="circle-icon-ring">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="#ffffff">
+                  <path d="M18.06 22.99h1.66c.84 0 1.53-.64 1.63-1.46L23 5.05h-5V1h-1.97v4.05h-4.97l.3 2.34c1.71.47 3.31 1.32 4.27 2.26 1.44 1.42 2.43 2.89 2.43 5.29v8.05zM1 21.99V21h15.03v.99c0 .55-.45 1-1.01 1H2.01c-.56 0-1.01-.45-1.01-1zm15.03-7c0-8-15.03-8-15.03 0h15.03zM1.02 17h15v2h-15z"/>
+                </svg>
+              </div>
+            </div>
+            <div class="counter-label">SERVED</div>
+          </div>
+
+          <div class="counter-box">
+            <div class="counter-top">
+              <span class="counter-num">{{ completedCount }}</span>
+              <div class="circle-icon-ring">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+            </div>
+            <div class="counter-label">COMPLETED</div>
+          </div>
+
+        </aside>
+
+      </main>
+
+      <!-- DETACHED SCAN QR BUTTON (INDEPENDENT OF BOXES) -->
+      <div class="scan-btn-footer">
+        <button class="scan-circle-btn" (click)="openScanModal()">
+          SCAN QR
+        </button>
+      </div>
+    </ng-container>
+
+  </div>
+
+  <!-- BOTTOM-LEFT SETTINGS GEAR & POPUP MENU -->
+  <div class="settings-wrapper" (click)="$event.stopPropagation()">
+    <button class="settings-gear-btn" (click)="toggleSettings()" title="Settings">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="#ffffff">
+        <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
+      </svg>
+    </button>
+
+    <div class="logout-popup-card" *ngIf="showSettingsMenu">
+      <button class="logout-pill-btn" (click)="openTablesModal()">VIEW OCCUPANCY</button>
+      <button class="logout-pill-btn" (click)="logout()">LOG OUT</button>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- READ-ONLY STORE TABLES (1 - 20) MODAL      -->
+  <!-- ========================================== -->
+  <div class="modal-overlay" *ngIf="showTablesModal" (click)="closeTablesModal()"
+       style="position: fixed; inset: 0; background: rgba(20, 6, 4, 0.85); display: flex; align-items: center; justify-content: center; z-index: 2500; padding: 16px;">
+    <div class="scan-modal-card tables-modal-card" (click)="$event.stopPropagation()"
+         style="position: relative; overflow: visible;">
+      <button type="button"
+              class="modal-close-btn"
+              (click)="closeTablesModal()"
+              aria-label="Close occupancy modal"
+              style="position: absolute; top: -16px; right: -16px; width: 42px; height: 42px; border-radius: 50%; background: #3a100b; border: 3px solid #fce1cd; color: #fce1cd; font-size: 1.15rem; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 30; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);">
+        ✕
+      </button>
+      <h3 class="tables-modal-title">
+        STORE OCCUPANCY • TABLES 1–20
+      </h3>
+      <p class="scan-modal-subtitle">
+        Live table status updated automatically by customer orders. Tables with active orders are marked <strong>Occupied</strong> and return to <strong>Unoccupied</strong> once served.
+      </p>
+
+      <div class="tables-summary-strip">
+        <div class="tables-summary-pill">
+          <span>OCCUPANCY:</span>
+          <strong>{{ storeOccupancy }}% ({{ occupiedTablesCount }}/{{ TOTAL_TABLES }})</strong>
+        </div>
+        <div class="tables-legend">
+          <span class="legend-item"><i class="legend-dot occupied"></i> Occupied</span>
+          <span class="legend-item"><i class="legend-dot available"></i> Unoccupied</span>
+        </div>
+      </div>
+
+      <div class="tables-grid">
+        <div *ngFor="let table of tablesList"
+             class="table-tile-btn table-readonly"
+             [class.table-occupied]="table.occupied"
+             [class.table-available]="!table.occupied">
+          <span class="table-tile-number">TABLE {{ table.tableNumber }}</span>
+          <span class="table-tile-badge">
+            {{ table.occupied ? 'OCCUPIED' : 'UNOCCUPIED' }}
+          </span>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: center;">
+        <button type="button" class="scan-submit-btn" style="min-width: 180px;" (click)="closeTablesModal()">
+          CLOSE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- QR / ORDER CODE SCANNER MODAL              -->
+  <!-- ========================================== -->
+  <div class="modal-overlay" *ngIf="showScanModal" (click)="closeScanModal()"
+       style="position: fixed; inset: 0; background: rgba(20, 6, 4, 0.85); display: flex; align-items: center; justify-content: center; z-index: 2500; padding: 16px;">
+    <div class="scan-modal-card" (click)="$event.stopPropagation()"
+         style="position: relative; overflow: visible; background: #5c1e15; border: 3px solid #fce1cd; border-radius: 22px; padding: 28px 24px 24px; width: min(460px, 100%); box-sizing: border-box; color: #fce1cd; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.75);">
+
+      <!-- FULLY VISIBLE TOP-RIGHT CLOSE (X) BUTTON -->
+      <button type="button"
+              class="modal-close-btn"
+              (click)="closeScanModal()"
+              aria-label="Close scanner"
+              style="position: absolute; top: -16px; right: -16px; width: 42px; height: 42px; border-radius: 50%; background: #3a100b; border: 3px solid #fce1cd; color: #fce1cd; font-size: 1.15rem; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 30; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7); transition: transform 0.15s ease, background-color 0.15s ease;">
+        ✕
+      </button>
+
+      <!-- HEADER PILL -->
+      <div style="background: #8c4324; border: 2px solid #fce1cd; border-radius: 18px; padding: 10px 18px; text-align: center; margin-bottom: 10px; box-shadow: 0 4px 0 #3a100b;">
+        <h3 style="margin: 0; font-size: 1.2rem; font-weight: 900; letter-spacing: 1px; color: #ffffff;">
+          SCAN CUSTOMER QR
+        </h3>
+      </div>
+
+      <p class="scan-modal-subtitle" style="text-align: center; font-size: 0.86rem; color: #ffd9be; margin: 0 0 16px; line-height: 1.4;">
+        Scan the customer's QR code with your camera, or enter the order code below.
+      </p>
+
+      <!-- CAMERA SCAN BOX -->
+      <div class="scan-camera-section"
+           style="background: #3a100b; border: 2px solid #8c4324; border-radius: 16px; padding: 18px 16px; text-align: center; margin-bottom: 16px;">
+        <div id="cashier-qr-reader"
+             class="qr-reader"
+             [class.qr-reader-active]="isScanning || isStartingScanner"
+             style="width: 100%; max-width: 260px; margin: 0 auto 12px; border-radius: 12px; overflow: hidden;"></div>
+
+        <div class="scan-camera-actions">
+          <button
+            type="button"
+            class="scan-submit-btn"
+            *ngIf="!isScanning"
+            [disabled]="isStartingScanner || isLookingUp"
+            (click)="startScanner()"
+            style="background: #fce1cd; color: #3a100b; border: none; border-radius: 16px; padding: 12px 26px; font-weight: 900; font-size: 0.95rem; letter-spacing: 0.5px; cursor: pointer; box-shadow: 0 4px 0 #2a0b07;">
+            {{ isStartingScanner ? 'STARTING CAMERA...' : 'START CAMERA SCAN' }}
+          </button>
+          <button
+            type="button"
+            class="scan-secondary-btn"
+            *ngIf="isScanning"
+            [disabled]="isLookingUp"
+            (click)="stopScanner()"
+            style="background: #dc2626; color: #ffffff; border: none; border-radius: 14px; padding: 9px 20px; font-weight: 800; font-size: 0.85rem; cursor: pointer;">
+            STOP CAMERA
+          </button>
+        </div>
+
+        <p class="scan-hint" *ngIf="!isScanning && !scanError" style="font-size: 0.76rem; color: #e2b89b; margin: 10px 0 0; line-height: 1.35;">
+          Camera scanning works on HTTPS or localhost after granting camera permission.
+        </p>
+      </div>
+
+      <div class="scan-feedback" aria-live="polite">
+        <p class="scan-status-msg" *ngIf="scanStatus" style="color: #fde68a; font-size: 0.82rem; font-weight: 700; margin: 0 0 10px; text-align: center;">{{ scanStatus }}</p>
+        <p class="scan-success-msg" *ngIf="scanSuccess" style="color: #86efac; font-size: 0.82rem; font-weight: 700; margin: 0 0 10px; text-align: center;">{{ scanSuccess }}</p>
+        <p class="scan-error-msg" *ngIf="scanError" style="background: rgba(220, 38, 38, 0.22); border: 1px solid #f87171; color: #fecaca; font-size: 0.8rem; font-weight: 700; padding: 8px 12px; border-radius: 10px; margin: 0 0 10px; text-align: center;">{{ scanError }}</p>
+      </div>
+
+      <!-- DIVIDER -->
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
+        <span style="flex: 1; height: 1px; background: rgba(252, 225, 205, 0.25);"></span>
+        <span style="font-size: 0.72rem; font-weight: 800; letter-spacing: 1px; color: #ffcda9;">OR ENTER MANUALLY</span>
+        <span style="flex: 1; height: 1px; background: rgba(252, 225, 205, 0.25);"></span>
+      </div>
+
+      <!-- MANUAL ENTRY SECTION -->
+      <div class="scan-manual-section" style="text-align: left;">
+        <label class="scan-manual-label" for="cashierManualOrderCode" style="display: block; font-size: 0.82rem; font-weight: 800; color: #fce1cd; margin-bottom: 6px;">
+          Manual Order Code Entry
+        </label>
+        <input
+          id="cashierManualOrderCode"
+          type="text"
+          [(ngModel)]="scannedCode"
+          placeholder="e.g. ORD-AB12CD"
+          class="scan-input"
+          [disabled]="isLookingUp"
+          (keyup.enter)="submitScan()"
+          style="width: 100%; box-sizing: border-box; background: #2d0c08; border: 2px solid #ce784a; border-radius: 12px; padding: 12px 14px; color: #ffffff; font-size: 0.95rem; font-weight: 700; outline: none; margin-bottom: 12px;"
+        />
+        <button
+          type="button"
+          class="scan-submit-btn scan-lookup-btn"
+          [disabled]="!scannedCode.trim() || isLookingUp"
+          [style.opacity]="!scannedCode.trim() || isLookingUp ? '0.6' : '1'"
+          (click)="submitScan()"
+          style="width: 100%; background: #fce1cd; color: #3a100b; border: none; border-radius: 14px; padding: 12px 20px; font-weight: 900; font-size: 0.95rem; letter-spacing: 0.5px; cursor: pointer; box-shadow: 0 4px 0 #2a0b07;">
+          {{ isLookingUp ? 'LOOKING UP ORDER...' : 'LOOK UP ORDER' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

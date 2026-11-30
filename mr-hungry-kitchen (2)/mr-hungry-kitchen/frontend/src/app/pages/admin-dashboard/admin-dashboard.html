@@ -1,0 +1,830 @@
+<div class="dashboard-bg" (click)="isMenuOpen = false">
+  <div class="dashboard-content" (click)="$event.stopPropagation()">
+
+    <!-- ========================================== -->
+    <!-- SCANNED QR ORDER SUMMARY SCREEN            -->
+    <!-- ========================================== -->
+    <section class="order-summary-screen" *ngIf="activeView === 'orders' && scannedOrderPreview as preview">
+      <div class="summary-top-bar">
+        <button class="summary-cancel-btn" (click)="cancelScannedOrderPreview()" title="Back to Orders">✕</button>
+        <button class="summary-done-btn" (click)="confirmScannedOrder()" [disabled]="isConfirmingOrder">
+          {{ isConfirmingOrder ? 'ACCEPTING...' : 'ACCEPT ORDER' }}
+        </button>
+      </div>
+
+      <div class="summary-board-card">
+        <div class="summary-title-pill">ORDER SUMMARY</div>
+
+        <div class="summary-body-wrapper">
+          <div class="summary-list-badge-row">
+            <span class="summary-list-badge">ORDER LIST</span>
+            <span class="summary-meta-tag" *ngIf="preview.orderCode || preview.tableNumber">
+              <ng-container *ngIf="preview.orderCode">{{ preview.orderCode }}</ng-container>
+              <ng-container *ngIf="preview.orderCode && preview.tableNumber != null"> • </ng-container>
+              <ng-container *ngIf="preview.tableNumber != null">
+                {{ preview.tableNumber > 0 ? 'DINE IN • TABLE #' + preview.tableNumber : 'TAKEOUT' }}
+              </ng-container>
+            </span>
+          </div>
+
+          <div class="summary-items-scroll">
+            <div class="summary-items-inner">
+              <div class="summary-item-entry" *ngFor="let item of preview.items">
+                <div class="summary-item-row">
+                  <div class="summary-img-frame">
+                    <div class="summary-img-white-box">
+                      <img *ngIf="item.image" [src]="item.image" [alt]="item.name" (error)="item.image = undefined" />
+                      <div *ngIf="!item.image" class="summary-img-fallback">{{ item.name }}</div>
+                    </div>
+                  </div>
+
+                  <div class="summary-detail-card">
+                    <div class="summary-item-name">
+                      {{ item.name | uppercase }}
+                    </div>
+                    <div class="summary-item-price">
+                      <ng-container *ngIf="item.isReward; else regularItemPrice">
+                        FREE REWARD • {{ item.pointsCost | number:'1.0-2' }} PT
+                      </ng-container>
+                      <ng-template #regularItemPrice>PRICE: ₱{{ (item.price || 0) | number:'1.2-2' }}</ng-template>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="summary-qty-row">
+                  <div class="summary-qty-pill">
+                    <span class="summary-qty-box">{{ item.quantity || 1 }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary-footer-row">
+            <div class="summary-total-pill">
+              <span>ESTIMATED TOTAL:</span>
+              <span class="summary-total-dashes"></span>
+              <span>₱{{ previewEstimatedTotal | number:'1.2-2' }}</span>
+            </div>
+            <div class="summary-item-price" *ngIf="previewEstimatedPoints > 0">
+              ESTIMATED LOYALTY EARNINGS: +{{ previewEstimatedPoints | number:'1.0-2' }} PT
+            </div>
+          </div>
+          <div *ngIf="scanError" role="alert" class="scan-error-msg">{{ scanError }}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- MAIN HEADER & VIEWS                        -->
+    <!-- ========================================== -->
+    <ng-container *ngIf="!(activeView === 'orders' && scannedOrderPreview)">
+      <div *ngIf="confirmationMessage" class="scan-success-msg" role="status">{{ confirmationMessage }}</div>
+      <!-- TOP HEADER -->
+      <header class="admin-header">
+        <div class="header-banner-group">
+          
+          <!-- MENU BUTTON & DROPDOWN (VISIBLE ON STATS VIEW) -->
+          <div class="menu-wrapper" *ngIf="activeView === 'stats'">
+            <button class="menu-btn" (click)="toggleMenu()" title="Navigation Menu">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round">
+                <line x1="8" y1="6" x2="20" y2="6"></line>
+                <line x1="8" y1="12" x2="20" y2="12"></line>
+                <line x1="8" y1="18" x2="20" y2="18"></line>
+                <circle cx="4" cy="6" r="1.5" fill="white"></circle>
+                <circle cx="4" cy="12" r="1.5" fill="white"></circle>
+                <circle cx="4" cy="18" r="1.5" fill="white"></circle>
+              </svg>
+            </button>
+
+            <!-- DROPDOWN NAV MENU -->
+            <div class="nav-dropdown-card" *ngIf="isMenuOpen">
+              <button class="nav-pill-btn" (click)="openOrdersView()">ORDERS</button>
+              <button class="nav-pill-btn" (click)="goToMenuManagement()">MENU MANAGEMENT</button>
+              <button class="nav-pill-btn" (click)="openLoyaltySettings()">LOYALTY SETTINGS</button>
+              <button class="nav-pill-btn" (click)="goToSystemAudit()">SYSTEM AUDIT</button>
+              <button class="nav-pill-btn" (click)="logout()">LOG OUT</button>
+            </div>
+
+            <div class="modal-overlay" *ngIf="showLoyaltySettingsModal" (click)="showLoyaltySettingsModal = false">
+              <section class="scan-modal-card loyalty-settings-modal" role="dialog" aria-modal="true"
+                       aria-labelledby="loyaltySettingsTitle" (click)="$event.stopPropagation()">
+                <button type="button" class="modal-close-btn" (click)="showLoyaltySettingsModal = false"
+                        aria-label="Close loyalty settings">✕</button>
+                <h2 id="loyaltySettingsTitle" class="reset-modal-title">LOYALTY SETTINGS</h2>
+                <p class="loyalty-settings-intro">
+                  Customers earn points after a cash order is accepted or online payment is confirmed. Reward points are deducted at cashier acceptance or online payment confirmation.
+                </p>
+
+                <div class="loyalty-settings-form" *ngIf="loyaltySettingsLoaded">
+                  <label for="earnPercentage">POINT EARN PERCENTAGE</label>
+                  <div class="loyalty-percentage-field">
+                    <input id="earnPercentage" type="number" min="0" max="100" step="0.01"
+                           [(ngModel)]="loyaltyEarnPercentage" [disabled]="isLoadingLoyaltySettings || isSavingLoyaltySettings">
+                    <span>%</span>
+                  </div>
+
+                  <label class="loyalty-scope-toggle">
+                    <input type="checkbox" [(ngModel)]="loyaltyAppliesToAllItems"
+                           [disabled]="isLoadingLoyaltySettings || isSavingLoyaltySettings">
+                    Earn points on all menu items
+                  </label>
+                  <p class="loyalty-settings-hint" *ngIf="!loyaltyAppliesToAllItems">
+                    Specific-item mode is active. Enable eligibility for each item below.
+                  </p>
+                  <label>MILESTONE GOALS</label>
+                  <div class="loyalty-milestone-goals">
+                    <span class="loyalty-milestone-chip" *ngFor="let goal of loyaltyMilestoneGoals">
+                      {{ goal | number:'1.0-2' }} PT
+                      <button type="button" (click)="removeLoyaltyMilestoneGoal(goal)"
+                              [disabled]="isSavingLoyaltySettings || loyaltyMilestoneGoals.length <= 1"
+                              [attr.aria-label]="'Remove ' + goal + ' point milestone'">×</button>
+                    </span>
+                  </div>
+                  <div class="loyalty-add-milestone">
+                    <input type="number" min="0.01" max="100000" step="0.01"
+                           [(ngModel)]="newLoyaltyMilestoneGoal" [disabled]="isSavingLoyaltySettings"
+                           aria-label="New milestone goal in points">
+                    <button type="button" (click)="addLoyaltyMilestoneGoal()"
+                            [disabled]="isSavingLoyaltySettings || loyaltyMilestoneGoals.length >= 10">
+                      ADD GOAL
+                    </button>
+                  </div>
+                </div>
+
+                <div *ngIf="isLoadingLoyaltySettings" class="loyalty-settings-hint">Loading menu and settings...</div>
+                <div class="loyalty-item-settings-list" *ngIf="!isLoadingLoyaltySettings">
+                  <div class="loyalty-item-settings-row" *ngFor="let item of loyaltyMenuItems">
+                    <span class="loyalty-item-name">{{ item.name }}</span>
+                    <label class="loyalty-item-eligible">
+                      <input type="checkbox" [(ngModel)]="item.isPointsEligible"
+                             [disabled]="!loyaltySettingsLoaded || isSavingLoyaltySettings">
+                      Eligible
+                    </label>
+                    <label class="loyalty-item-cost">
+                      <span>REWARD COST</span>
+                      <input type="number" min="0" max="100000" step="0.01" [(ngModel)]="item.pointsCost"
+                             [disabled]="!loyaltySettingsLoaded || isSavingLoyaltySettings">
+                      <span>PT</span>
+                    </label>
+                  </div>
+                  <p *ngIf="loyaltyMenuItems.length === 0" class="loyalty-settings-hint">No menu items found.</p>
+                </div>
+
+                <p *ngIf="loyaltySettingsError" class="loyalty-settings-error" role="alert">{{ loyaltySettingsError }}</p>
+                <p *ngIf="loyaltySettingsSuccess" class="loyalty-settings-success" role="status">{{ loyaltySettingsSuccess }}</p>
+                <div class="loyalty-settings-actions">
+                  <button type="button" class="modal-cancel-pill" (click)="showLoyaltySettingsModal = false">CLOSE</button>
+                  <button type="button" class="scan-submit-btn" (click)="saveLoyaltySettings()"
+                          [disabled]="isLoadingLoyaltySettings || !loyaltySettingsLoaded || isSavingLoyaltySettings">
+                    {{ isSavingLoyaltySettings ? 'SAVING...' : 'SAVE SETTINGS' }}
+                  </button>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- HOME ICON BUTTON (VISIBLE ON ORDERS VIEW) -->
+          <button class="menu-btn" *ngIf="activeView === 'orders'" (click)="backToStats()" title="Back to Dashboard">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="white">
+              <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+            </svg>
+          </button>
+
+          <div class="welcome-banner">
+            <h1>{{ activeView === 'orders' ? 'ORDERS' : 'WELCOME, ADMIN!' }}</h1>
+          </div>
+        </div>
+
+        <div class="logo-wrapper">
+          <img src="/logo.png" alt="Mr Hungry Kitchen" onerror="this.style.display='none'"/>
+        </div>
+      </header>
+
+      <!-- ========================================== -->
+      <!-- VIEW 1: MAXIMIZED ORDER STATISTICS PANEL   -->
+      <!-- ========================================== -->
+      <main class="stats-container" *ngIf="activeView === 'stats'">
+        <div class="stats-panel">
+          <div class="panel-header-bar">
+            <h2>ORDER STATISTICS</h2>
+            <button type="button"
+                    class="reset-progress-btn"
+                    (click)="openResetConfirmModal()"
+                    title="Reset today's progress counters">
+              RESET PROGRESS
+            </button>
+          </div>
+          
+          <div class="asymmetric-grid">
+            
+            <!-- LEFT COLUMN -->
+            <div class="grid-col">
+              <!-- 1. Total Orders Today -->
+              <div class="stat-card tall-card">
+                <div class="stat-text">
+                  <span class="stat-num">{{ totalOrders }}</span>
+                  <span class="stat-label">Total Orders Today</span>
+                </div>
+                <div class="stat-icon orange-icon">
+                  <svg viewBox="0 0 24 24" width="75" height="75" fill="currentColor">
+                    <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- 2. Active / Preparing & Served Today -->
+              <div class="stat-card tall-card">
+                <div class="stat-text">
+                  <span class="stat-num">{{ preparingOrders }}</span>
+                  <span class="stat-label">Preparing Today ({{ servedOrders }} Served)</span>
+                </div>
+                <div class="stat-icon orange-icon">
+                  <svg viewBox="0 0 24 24" width="65" height="65" fill="currentColor">
+                    <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT COLUMN -->
+            <div class="grid-col">
+              <!-- 3. CLICKABLE BOX BUTTON: View Store Occupancy (Tables 1-20) -->
+              <button type="button"
+                      class="stat-card short-card occupancy-stat-btn"
+                      (click)="openTablesModal()"
+                      title="Tap to view Tables 1 - 20 occupancy status">
+                <div class="stat-text">
+                  <span class="stat-num">{{ storeOccupancy }}%</span>
+                  <span class="stat-label">
+                    Store Occupancy ({{ occupiedTablesCount }}/{{ TOTAL_TABLES }} Tables) • View Tables ▸
+                  </span>
+                </div>
+                <div class="stat-icon orange-icon">
+                  <svg viewBox="0 0 24 24" width="62" height="62" fill="currentColor">
+                    <path d="M3 5h18v3H3zM5 8h2v11H5zm12 0h2v11h-2z"/>
+                  </svg>
+                </div>
+              </button>
+
+              <!-- 4. Completed Today -->
+              <div class="stat-card short-card">
+                <div class="stat-text">
+                  <span class="stat-num">{{ completedOrders }}</span>
+                  <span class="stat-label">Completed Today</span>
+                </div>
+                <div class="stat-icon orange-icon">
+                  <svg viewBox="0 0 24 24" width="62" height="62" fill="currentColor">
+                    <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- 5. CLICKABLE BOX BUTTON: Total Items Sold & Income Today -->
+              <button type="button"
+                      class="stat-card short-card sales-stat-btn"
+                      (click)="openSalesModal()"
+                      title="Click to view detailed items sold and income breakdown">
+                <div class="stat-text">
+                  <span class="stat-num">
+                    ₱{{ totalIncomeReceived | number:'1.2-2' }}
+                  </span>
+                  <span class="stat-label">
+                    {{ totalItemsSold }} Items Sold Today • View Report ▸
+                  </span>
+                </div>
+                <div class="stat-icon orange-icon">
+                  <svg viewBox="0 0 24 24" width="62" height="62" fill="currentColor">
+                    <path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/>
+                  </svg>
+                </div>
+              </button>
+            </div>
+
+          </div>
+
+        </div>
+      </main>
+
+      <!-- ========================================== -->
+      <!-- VIEW 2: ALL ORDERS BOARD                   -->
+      <!-- ========================================== -->
+      <main class="stats-container" *ngIf="activeView === 'orders'">
+        <div class="stats-panel admin-orders-panel">
+          
+          <div class="panel-header-bar">
+            <h2>ALL ORDERS</h2>
+            <button type="button"
+                    class="reset-progress-btn"
+                    (click)="openTablesModal()"
+                    title="View Tables 1 - 20 occupancy">
+              OCCUPANCY: {{ storeOccupancy }}% ({{ occupiedTablesCount }}/{{ TOTAL_TABLES }})
+            </button>
+          </div>
+
+          <!-- Fixed-Height Dark Brown Inner Board with Scrollbar -->
+          <div class="admin-orders-board">
+            
+            <p *ngIf="orderActionError" class="scan-error-msg" role="alert">
+              {{ orderActionError }}
+            </p>
+
+            <div *ngIf="ordersList.length === 0" class="empty-orders-msg">
+              No active orders right now. Scan a QR code to accept an order.
+            </div>
+
+            <!-- 2-Column Order Cards Grid -->
+            <div class="admin-orders-grid" *ngIf="ordersList.length > 0">
+              
+              <div *ngFor="let order of ordersList" class="admin-order-card">
+                
+                <!-- Card Header Row: TABLE # Pill + Automatic Table Occupancy State + Status -->
+                <div class="admin-order-meta">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span class="table-pill">
+                      {{ order.tableNumber > 0 ? 'DINE IN • TABLE #' + order.tableNumber : 'TAKEOUT' }}
+                    </span>
+                    <span *ngIf="order.tableNumber > 0"
+                          class="table-pill"
+                          [style.backgroundColor]="isTableOccupied(order.tableNumber) ? '#f26522' : '#22c55e'"
+                          [style.color]="'#ffffff'"
+                          style="font-size: 0.72rem; padding: 4px 12px;">
+                      {{ isTableOccupied(order.tableNumber) ? 'OCCUPIED' : 'UNOCCUPIED' }}
+                    </span>
+                  </div>
+
+                  <div class="status-indicator">
+                    <span class="status-label">{{ order.status }}</span>
+                    <span class="status-dot"
+                          [class.dot-served]="order.status === 'SERVED'"
+                          [class.dot-ready]="order.status === 'PREPARING'">
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Terracotta Order Card: [White Picture Box] + [Item Info Beside It] + SERVE & COMPLETE Buttons -->
+                <div class="admin-order-body">
+                  <div class="admin-food-tray" style="display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 0;">
+                    <div *ngFor="let item of order.items"
+                         style="display: flex; align-items: center; gap: 12px; width: 100%;">
+                      
+                      <!-- White Picture Box (Left) -->
+                      <div class="admin-food-thumb" style="flex-shrink: 0; position: relative;">
+                        <span *ngIf="item.isNew" class="new-badge">New!</span>
+                        <img *ngIf="item.image"
+                             [src]="item.image"
+                             [alt]="item.name"
+                             (error)="item.image = undefined"
+                             style="width: 100%; height: 100%; object-fit: contain;" />
+                        <span *ngIf="!item.image" class="food-placeholder" style="font-size: 0.65rem;">
+                          NO IMG
+                        </span>
+                      </div>
+
+                      <!-- Item Info Beside Picture (Right) -->
+                      <div style="display: flex; flex-direction: column; justify-content: center; color: #fff; text-align: left; min-width: 0; flex: 1;">
+                        <div style="font-weight: 800; font-size: 0.85rem; line-height: 1.2; text-transform: uppercase; word-break: break-word;">
+                          {{ item.name }}
+                        </div>
+                        <div style="font-size: 0.78rem; font-weight: 600; opacity: 0.92; margin-top: 3px;">
+                          QTY: {{ item.quantity || 1 }}
+                          <span *ngIf="item.price"> • ₱{{ (item.price * (item.quantity || 1)) | number:'1.2-2' }}</span>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+
+                  <div style="display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;">
+                    <!-- SERVE BUTTON -->
+                    <button type="button"
+                            class="action-pill-btn"
+                            [disabled]="order.status === 'SERVED'"
+                            [style.opacity]="order.status === 'SERVED' ? '0.65' : '1'"
+                            [style.cursor]="order.status === 'SERVED' ? 'default' : 'pointer'"
+                            (click)="markOrderServed(order, $event)">
+                      {{ order.status === 'SERVED' ? 'SERVED' : 'SERVE' }}
+                    </button>
+
+                    <!-- COMPLETE BUTTON -->
+                    <button type="button"
+                            class="action-pill-btn"
+                            *ngIf="order.status === 'SERVED'"
+                            (click)="completeOrder(order, $event)">
+                      COMPLETE
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+        <!-- FLOATING SCAN QR BUTTON (DETACHED AT BOTTOM CENTER) -->
+        <button class="scan-circle-btn" (click)="openScanModal()">
+          SCAN QR
+        </button>
+      </main>
+    </ng-container>
+
+  </div>
+
+  <!-- ========================================== -->
+  <!-- STORE TABLES (1 - 20) MODAL                -->
+  <!-- ========================================== -->
+  <div class="modal-overlay" *ngIf="showTablesModal" (click)="closeTablesModal()"
+       style="position: fixed; inset: 0; background: rgba(20, 6, 4, 0.85); display: flex; align-items: center; justify-content: center; z-index: 2500; padding: 16px;">
+    <div class="scan-modal-card admin-custom-modal tables-modal-card" (click)="$event.stopPropagation()"
+         style="position: relative; overflow: visible;">
+      <button type="button"
+              class="modal-close-btn"
+              (click)="closeTablesModal()"
+              aria-label="Close occupancy modal"
+              style="position: absolute; top: -16px; right: -16px; width: 42px; height: 42px; border-radius: 50%; background: #3a100b; border: 3px solid #fce1cd; color: #fce1cd; font-size: 1.15rem; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 30; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);">
+        ✕
+      </button>
+      <h3 class="reset-modal-title" style="text-align: center; margin-bottom: 4px;">
+        STORE OCCUPANCY • TABLES 1–20
+      </h3>
+      <p class="scan-modal-subtitle" style="text-align: center; margin-bottom: 14px;">
+        Live table status updates automatically. Resetting a table cancels its active orders.
+      </p>
+
+      <p *ngIf="occupancyResetError" class="scan-error-msg" role="alert">
+        {{ occupancyResetError }}
+      </p>
+
+      <!-- Live Occupancy Summary Strip -->
+      <div class="tables-summary-strip">
+        <div class="tables-summary-pill">
+          <span>OCCUPANCY:</span>
+          <strong>{{ storeOccupancy }}% ({{ occupiedTablesCount }}/{{ TOTAL_TABLES }})</strong>
+        </div>
+        <div class="tables-legend">
+          <span class="legend-item"><i class="legend-dot occupied"></i> Occupied</span>
+          <span class="legend-item"><i class="legend-dot available"></i> Unoccupied</span>
+        </div>
+      </div>
+
+      <!-- Store Tables Grid -->
+      <div class="tables-grid">
+        <div *ngFor="let table of tablesList"
+             class="table-tile-btn table-readonly"
+             [class.table-occupied]="table.occupied"
+             [class.table-available]="!table.occupied">
+          <span class="table-tile-number">TABLE {{ table.tableNumber }}</span>
+          <span class="table-tile-badge">
+            {{ table.occupied ? 'OCCUPIED' : 'UNOCCUPIED' }}
+          </span>
+          <button *ngIf="table.occupied"
+                  type="button"
+                  class="table-reset-btn"
+                  [disabled]="isResettingTable !== null"
+                  (click)="resetTableOccupancy(table.tableNumber)"
+                  [attr.aria-label]="'Reset occupancy for table ' + table.tableNumber">
+            {{ isResettingTable === table.tableNumber ? 'RESETTING...' : 'RESET TABLE' }}
+          </button>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: center;">
+        <button type="button" class="scan-submit-btn" style="min-width: 180px;" (click)="closeTablesModal()">
+          CLOSE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- RESET PROGRESS CONFIRMATION NOTICE MODAL   -->
+  <!-- ========================================== -->
+  <div class="modal-overlay" *ngIf="showResetConfirmModal" (click)="closeResetConfirmModal()"
+       style="position: fixed; inset: 0; background: rgba(20, 6, 4, 0.85); display: flex; align-items: center; justify-content: center; z-index: 2600; padding: 16px;">
+    <div class="scan-modal-card admin-custom-modal reset-modal-card" (click)="$event.stopPropagation()"
+         style="position: relative; overflow: visible;">
+      <button type="button"
+              class="modal-close-btn"
+              (click)="closeResetConfirmModal()"
+              aria-label="Close reset confirmation"
+              style="position: absolute; top: -16px; right: -16px; width: 42px; height: 42px; border-radius: 50%; background: #3a100b; border: 3px solid #fce1cd; color: #fce1cd; font-size: 1.15rem; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 30; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);">
+        ✕
+      </button>
+      <div class="reset-warning-badge">!</div>
+      <h3 class="reset-modal-title">RESET TODAY'S PROGRESS?</h3>
+      <p class="reset-modal-notice">
+        <strong>Notice:</strong> Are you sure you want to reset today's progress? This will clear
+        <strong>Total Orders Today</strong>, <strong>Preparing / Served</strong>, <strong>Completed</strong>,
+        <strong>Store Occupancy</strong>, <strong>Total Items Sold</strong>, and <strong>Income Received</strong> back to <strong>0</strong>.
+        Current sales totals will be saved in Sales History first.
+      </p>
+      <p *ngIf="salesHistoryError" role="alert"
+         style="color: #fecaca; background: rgba(220, 38, 38, 0.2); border: 1px solid #f87171; border-radius: 10px; padding: 10px; margin: -8px 0 16px; font-size: 0.84rem; font-weight: 700;">
+        {{ salesHistoryError }}
+      </p>
+
+      <div class="modal-dual-actions">
+        <button type="button" class="modal-cancel-pill" (click)="closeResetConfirmModal()">
+          CANCEL
+        </button>
+        <button type="button" class="modal-danger-pill" (click)="confirmResetTodayProgress()"
+                [disabled]="isSavingSalesHistory || isLoadingSalesHistory">
+          {{ isSavingSalesHistory ? 'SAVING HISTORY...' : (isLoadingSalesHistory ? 'LOADING HISTORY...' : 'YES, RESET') }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- DAILY ITEMS SOLD & INCOME REPORT MODAL     -->
+  <!-- ========================================== -->
+  <div class="modal-overlay" *ngIf="showSalesModal" (click)="closeSalesModal()"
+       style="position: fixed; inset: 0; background: rgba(20, 6, 4, 0.85); display: flex; align-items: center; justify-content: center; z-index: 2500; padding: 16px;">
+    <div class="scan-modal-card admin-custom-modal sales-modal-card" (click)="$event.stopPropagation()"
+         style="position: relative; overflow: visible;">
+      <button type="button"
+              class="modal-close-btn"
+              (click)="closeSalesModal()"
+              aria-label="Close sales report"
+              style="position: absolute; top: -16px; right: -16px; width: 42px; height: 42px; border-radius: 50%; background: #3a100b; border: 3px solid #fce1cd; color: #fce1cd; font-size: 1.15rem; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 30; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);">
+        ✕
+      </button>
+      <h3 class="reset-modal-title" style="text-align: center; margin-bottom: 4px;">DAILY SALES & INCOME</h3>
+      <p class="scan-modal-subtitle" style="text-align: center; margin-bottom: 16px;">
+        {{ lastResetLabel }}
+      </p>
+
+      <div class="sales-summary-grid">
+        <div class="sales-summary-box">
+          <div class="sales-summary-value">{{ totalItemsSold }}</div>
+          <div class="sales-summary-label">TOTAL ITEMS SOLD</div>
+        </div>
+        <div class="sales-summary-box">
+          <div class="sales-summary-value">₱{{ totalIncomeReceived | number:'1.2-2' }}</div>
+          <div class="sales-summary-label">INCOME RECEIVED</div>
+        </div>
+      </div>
+
+      <div class="sales-breakdown-list">
+        <div *ngIf="aggregatedSoldItems.length === 0" style="text-align: center; color: #d8c3b5; padding: 20px 0;">
+          No completed orders recorded yet.
+        </div>
+
+        <div *ngFor="let sold of aggregatedSoldItems" class="sales-breakdown-row">
+          <div>
+            <div style="font-weight: 800; font-size: 0.88rem;">{{ sold.name }}</div>
+            <div style="font-size: 0.78rem; color: #f5b995;">Qty Sold: {{ sold.quantity }}</div>
+          </div>
+          <div style="font-weight: 800; font-size: 0.95rem; color: #ff8c42;">
+            ₱{{ sold.income | number:'1.2-2' }}
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-dual-actions sales-modal-actions">
+        <button type="button" class="modal-cancel-pill" (click)="openResetConfirmModal()">
+          RESET PROGRESS
+        </button>
+        <button type="button" class="modal-cancel-pill" (click)="openSalesHistoryModal()">
+          SALES HISTORY
+        </button>
+        <button type="button" class="scan-submit-btn" (click)="closeSalesModal()">
+          CLOSE REPORT
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- ARCHIVED SALES & STATS HISTORY MODAL       -->
+  <!-- ========================================== -->
+  <div class="modal-overlay" *ngIf="showSalesHistoryModal" (click)="closeSalesHistoryModal()"
+       style="position: fixed; inset: 0; background: rgba(20, 6, 4, 0.9); display: flex; align-items: center; justify-content: center; z-index: 2600; padding: 16px;">
+    <div class="scan-modal-card admin-custom-modal sales-modal-card sales-history-modal-card"
+         (click)="$event.stopPropagation()"
+         style="position: relative; overflow: visible;">
+      <button type="button"
+              class="modal-close-btn"
+              (click)="closeSalesHistoryModal()"
+              aria-label="Close sales history"
+              style="position: absolute; top: -16px; right: -16px; width: 42px; height: 42px; border-radius: 50%; background: #3a100b; border: 3px solid #fce1cd; color: #fce1cd; font-size: 1.15rem; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 30; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);">
+        ✕
+      </button>
+      <h3 class="reset-modal-title" style="text-align: center; margin-bottom: 4px;">SALES & STATS HISTORY</h3>
+      <p class="scan-modal-subtitle" style="text-align: center; margin-bottom: 14px;">
+        Archived periods are saved when progress is reset.
+      </p>
+
+      <p *ngIf="salesHistoryError" role="alert"
+         style="color: #fecaca; background: rgba(220, 38, 38, 0.2); border: 1px solid #f87171; border-radius: 10px; padding: 10px; margin: 0 0 14px; font-size: 0.84rem; font-weight: 700;">
+        {{ salesHistoryError }}
+      </p>
+      <div *ngIf="isLoadingSalesHistory"
+           style="text-align: center; color: #d8c3b5; padding: 22px 10px;">
+        Loading archived sales periods...
+      </div>
+      <div *ngIf="!isLoadingSalesHistory && salesHistory.length === 0"
+           style="text-align: center; color: #d8c3b5; padding: 22px 10px;">
+        No archived sales periods yet.
+      </div>
+
+      <div class="sales-history-scroll" *ngIf="!isLoadingSalesHistory && salesHistory.length > 0">
+        <section *ngFor="let period of latestFirstSalesHistory" class="sales-history-period">
+          <div class="sales-history-period-header">
+            <div class="sales-history-range">
+              {{ formatSalesHistoryDate(period.startedAt) }} – {{ formatSalesHistoryDate(period.endedAt) }}
+            </div>
+            <button type="button"
+                    class="sales-history-delete-btn"
+                    (click)="openDeleteSalesPeriodConfirm(period)"
+                    aria-label="Delete this archived period">
+              DELETE
+            </button>
+          </div>
+
+          <div class="sales-summary-grid sales-history-summary">
+            <div class="sales-summary-box">
+              <div class="sales-summary-value">{{ period.totalOrders }}</div>
+              <div class="sales-summary-label">TOTAL ORDERS</div>
+            </div>
+            <div class="sales-summary-box">
+              <div class="sales-summary-value">{{ period.totalItemsSold }}</div>
+              <div class="sales-summary-label">ITEMS SOLD</div>
+            </div>
+            <div class="sales-summary-box">
+              <div class="sales-summary-value">₱{{ period.incomeReceived | number:'1.2-2' }}</div>
+              <div class="sales-summary-label">INCOME RECEIVED</div>
+            </div>
+          </div>
+
+          <div class="sales-breakdown-list">
+            <div *ngIf="period.items.length === 0"
+                 style="text-align: center; color: #d8c3b5; padding: 14px 0;">
+              No itemized sales in this period.
+            </div>
+            <div *ngFor="let sold of period.items" class="sales-breakdown-row">
+              <div>
+                <div style="font-weight: 800; font-size: 0.88rem;">{{ sold.name }}</div>
+                <div style="font-size: 0.78rem; color: #f5b995;">Qty Sold: {{ sold.quantity }}</div>
+              </div>
+              <div style="font-weight: 800; font-size: 0.95rem; color: #ff8c42;">
+                ₱{{ sold.income | number:'1.2-2' }}
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="modal-dual-actions">
+        <button type="button" class="scan-submit-btn" (click)="closeSalesHistoryModal()">
+          CLOSE HISTORY
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- DELETE SALES PERIOD CONFIRMATION           -->
+  <!-- ========================================== -->
+  <div class="modal-overlay" *ngIf="salesHistoryPeriodToDelete as periodToDelete"
+       (click)="closeDeleteSalesPeriodConfirm()"
+       style="position: fixed; inset: 0; background: rgba(20, 6, 4, 0.9); display: flex; align-items: center; justify-content: center; z-index: 2800; padding: 16px;">
+    <div class="scan-modal-card admin-custom-modal reset-modal-card"
+         (click)="$event.stopPropagation()"
+         style="position: relative; overflow: visible;">
+      <button type="button"
+              class="modal-close-btn"
+              (click)="closeDeleteSalesPeriodConfirm()"
+              aria-label="Cancel delete period"
+              style="position: absolute; top: -16px; right: -16px; width: 42px; height: 42px; border-radius: 50%; background: #3a100b; border: 3px solid #fce1cd; color: #fce1cd; font-size: 1.15rem; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 30; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);">
+        ✕
+      </button>
+      <div class="reset-warning-badge">!</div>
+      <h3 class="reset-modal-title">DELETE THIS PERIOD?</h3>
+      <p class="reset-modal-notice">
+        Delete the archived stats from
+        <strong>{{ formatSalesHistoryDate(periodToDelete.startedAt) }}</strong>
+        to <strong>{{ formatSalesHistoryDate(periodToDelete.endedAt) }}</strong>?
+        Other archived periods and current sales totals will not be affected.
+      </p>
+      <p *ngIf="salesHistoryError" role="alert"
+         style="color: #fecaca; background: rgba(220, 38, 38, 0.2); border: 1px solid #f87171; border-radius: 10px; padding: 10px; margin: -8px 0 16px; font-size: 0.84rem; font-weight: 700;">
+        {{ salesHistoryError }}
+      </p>
+      <div class="modal-dual-actions">
+        <button type="button" class="modal-cancel-pill" (click)="closeDeleteSalesPeriodConfirm()">
+          CANCEL
+        </button>
+        <button type="button" class="modal-danger-pill" (click)="confirmDeleteSalesPeriod()"
+                [disabled]="isSavingSalesHistory">
+          {{ isSavingSalesHistory ? 'SAVING...' : 'YES, DELETE' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- QR / ORDER CODE SCANNER MODAL              -->
+  <!-- ========================================== -->
+  <div class="modal-overlay" *ngIf="showScanModal" (click)="closeScanModal()"
+       style="position: fixed; inset: 0; background: rgba(20, 6, 4, 0.85); display: flex; align-items: center; justify-content: center; z-index: 2500; padding: 16px;">
+    <div class="scan-modal-card" (click)="$event.stopPropagation()"
+         style="position: relative; overflow: visible; background: #5c1e15; border: 3px solid #fce1cd; border-radius: 22px; padding: 28px 24px 24px; width: min(460px, 100%); box-sizing: border-box; color: #fce1cd; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.75);">
+
+      <!-- FULLY VISIBLE TOP-RIGHT CLOSE (X) BUTTON -->
+      <button type="button"
+              class="modal-close-btn"
+              (click)="closeScanModal()"
+              aria-label="Close scanner"
+              style="position: absolute; top: -16px; right: -16px; width: 42px; height: 42px; border-radius: 50%; background: #3a100b; border: 3px solid #fce1cd; color: #fce1cd; font-size: 1.15rem; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 30; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7); transition: transform 0.15s ease, background-color 0.15s ease;">
+        ✕
+      </button>
+
+      <!-- HEADER PILL -->
+      <div style="background: #8c4324; border: 2px solid #fce1cd; border-radius: 18px; padding: 10px 18px; text-align: center; margin-bottom: 10px; box-shadow: 0 4px 0 #3a100b;">
+        <h3 style="margin: 0; font-size: 1.2rem; font-weight: 900; letter-spacing: 1px; color: #ffffff;">
+          SCAN CUSTOMER QR
+        </h3>
+      </div>
+
+      <p class="scan-modal-subtitle" style="text-align: center; font-size: 0.86rem; color: #ffd9be; margin: 0 0 16px; line-height: 1.4;">
+        Scan the customer's QR code with your camera, or enter the order code below.
+      </p>
+
+      <!-- CAMERA SCAN BOX -->
+      <div class="scan-camera-section"
+           style="background: #3a100b; border: 2px solid #8c4324; border-radius: 16px; padding: 18px 16px; text-align: center; margin-bottom: 16px;">
+        <div id="admin-qr-reader"
+             class="qr-reader"
+             [class.qr-reader-active]="isScanning || isStartingScanner"
+             style="width: 100%; max-width: 260px; margin: 0 auto 12px; border-radius: 12px; overflow: hidden;"></div>
+
+        <div class="scan-camera-actions">
+          <button
+            type="button"
+            class="scan-submit-btn"
+            *ngIf="!isScanning"
+            [disabled]="isStartingScanner || isLookingUp"
+            (click)="startScanner()"
+            style="background: #fce1cd; color: #3a100b; border: none; border-radius: 16px; padding: 12px 26px; font-weight: 900; font-size: 0.95rem; letter-spacing: 0.5px; cursor: pointer; box-shadow: 0 4px 0 #2a0b07;">
+            {{ isStartingScanner ? 'STARTING CAMERA...' : 'START CAMERA SCAN' }}
+          </button>
+          <button
+            type="button"
+            class="scan-secondary-btn"
+            *ngIf="isScanning"
+            [disabled]="isLookingUp"
+            (click)="stopScanner()"
+            style="background: #dc2626; color: #ffffff; border: none; border-radius: 14px; padding: 9px 20px; font-weight: 800; font-size: 0.85rem; cursor: pointer;">
+            STOP CAMERA
+          </button>
+        </div>
+
+        <p class="scan-hint" *ngIf="!isScanning && !scanError" style="font-size: 0.76rem; color: #e2b89b; margin: 10px 0 0; line-height: 1.35;">
+          Camera scanning works on HTTPS or localhost after granting camera permission.
+        </p>
+      </div>
+
+      <div class="scan-feedback" aria-live="polite">
+        <p class="scan-status-msg" *ngIf="scanStatus" style="color: #fde68a; font-size: 0.82rem; font-weight: 700; margin: 0 0 10px; text-align: center;">{{ scanStatus }}</p>
+        <p class="scan-success-msg" *ngIf="scanSuccess" style="color: #86efac; font-size: 0.82rem; font-weight: 700; margin: 0 0 10px; text-align: center;">{{ scanSuccess }}</p>
+        <p class="scan-error-msg" *ngIf="scanError" style="background: rgba(220, 38, 38, 0.22); border: 1px solid #f87171; color: #fecaca; font-size: 0.8rem; font-weight: 700; padding: 8px 12px; border-radius: 10px; margin: 0 0 10px; text-align: center;">{{ scanError }}</p>
+      </div>
+
+      <!-- DIVIDER -->
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
+        <span style="flex: 1; height: 1px; background: rgba(252, 225, 205, 0.25);"></span>
+        <span style="font-size: 0.72rem; font-weight: 800; letter-spacing: 1px; color: #ffcda9;">OR ENTER MANUALLY</span>
+        <span style="flex: 1; height: 1px; background: rgba(252, 225, 205, 0.25);"></span>
+      </div>
+
+      <!-- MANUAL ENTRY SECTION -->
+      <div class="scan-manual-section" style="text-align: left;">
+        <label class="scan-manual-label" for="adminManualOrderCode" style="display: block; font-size: 0.82rem; font-weight: 800; color: #fce1cd; margin-bottom: 6px;">
+          Manual Order Code Entry
+        </label>
+        <input
+          id="adminManualOrderCode"
+          type="text"
+          [(ngModel)]="scannedCode"
+          placeholder="e.g. ORD-AB12CD"
+          class="scan-input"
+          [disabled]="isLookingUp"
+          (keyup.enter)="submitScan()"
+          style="width: 100%; box-sizing: border-box; background: #2d0c08; border: 2px solid #ce784a; border-radius: 12px; padding: 12px 14px; color: #ffffff; font-size: 0.95rem; font-weight: 700; outline: none; margin-bottom: 12px;"
+        />
+        <button
+          type="button"
+          class="scan-submit-btn scan-lookup-btn"
+          [disabled]="!scannedCode.trim() || isLookingUp"
+          [style.opacity]="!scannedCode.trim() || isLookingUp ? '0.6' : '1'"
+          (click)="submitScan()"
+          style="width: 100%; background: #fce1cd; color: #3a100b; border: none; border-radius: 14px; padding: 12px 20px; font-weight: 900; font-size: 0.95rem; letter-spacing: 0.5px; cursor: pointer; box-shadow: 0 4px 0 #2a0b07;">
+          {{ isLookingUp ? 'LOOKING UP ORDER...' : 'LOOK UP ORDER' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

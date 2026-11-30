@@ -1,0 +1,182 @@
+<div class="dashboard-bg">
+  <div class="dashboard-content">
+
+    <!-- TOP HEADER -->
+    <header class="admin-header">
+      <div class="header-banner-group">
+        
+        <div class="menu-wrapper">
+          <button type="button"
+                  class="home-btn"
+                  (click)="togglePanelMenu()"
+                  [attr.aria-expanded]="isPanelMenuOpen"
+                  aria-haspopup="true"
+                  title="Navigation Menu">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#f7eed8" stroke-width="2.5" stroke-linecap="round">
+              <line x1="8" y1="6" x2="20" y2="6"></line>
+              <line x1="8" y1="12" x2="20" y2="12"></line>
+              <line x1="8" y1="18" x2="20" y2="18"></line>
+              <circle cx="4" cy="6" r="1.5" fill="#f7eed8"></circle>
+              <circle cx="4" cy="12" r="1.5" fill="#f7eed8"></circle>
+              <circle cx="4" cy="18" r="1.5" fill="#f7eed8"></circle>
+            </svg>
+          </button>
+          <div class="nav-dropdown-card" *ngIf="isPanelMenuOpen">
+            <button type="button" class="nav-pill-btn" (click)="goToAdminDashboard()">ADMIN DASHBOARD</button>
+            <button type="button" class="nav-pill-btn" (click)="goToMenuManagement()">MENU MANAGEMENT</button>
+            <button type="button" class="nav-pill-btn" (click)="goToAccountInfo()">ACCOUNT INFORMATION</button>
+            <button type="button" class="nav-pill-btn" (click)="logout()">LOG OUT</button>
+          </div>
+        </div>
+
+        <div class="welcome-banner title-banner">
+          <h1>SYSTEM AUDIT</h1>
+        </div>
+      </div>
+
+      <div class="logo-wrapper">
+        <img src="/logo.png" alt="Mr Hungry Kitchen" onerror="this.style.display='none'"/>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="audit-workspace"
+          style="display: grid; grid-template-columns: 235px 1fr; gap: 22px; align-items: stretch; margin-top: 16px; height: 550px;">
+      
+      <!-- LEFT SIDEBAR (INCREASED HEIGHT TO MATCH TABLE PANEL) -->
+      <aside class="sidebar-panel"
+             style="background: #3a100b; border: 3px solid #2a0b07; border-radius: 24px; padding: 20px 16px; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-start; gap: 14px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);">
+        
+        <div class="sidebar-pill-header"
+             style="background: #fce1cd; color: #3a100b; font-weight: 900; font-size: 0.98rem; letter-spacing: 0.8px; text-align: center; padding: 14px 14px; border-radius: 18px; margin-bottom: 4px; box-shadow: 0 3px 0 #2a0b07;">
+          ACCOUNT
+        </div>
+        
+        <button class="nav-pill-btn" 
+                [class.active]="currentFilter === 'ALL'" 
+                (click)="applyFilter('ALL')"
+                [style.backgroundColor]="currentFilter === 'ALL' ? '#f26522' : '#9c4a27'"
+                [style.border]="currentFilter === 'ALL' ? '2px solid #fce1cd' : '2px solid transparent'"
+                [style.boxShadow]="currentFilter === 'ALL' ? '0 4px 10px rgba(0,0,0,0.4)' : 'none'"
+                style="padding: 15px 16px; border-radius: 18px; font-weight: 900; font-size: 0.92rem; letter-spacing: 0.6px; cursor: pointer;">
+          ALL
+        </button>
+                
+        <button class="nav-pill-btn" 
+                [class.active]="currentFilter === 'ADMIN'" 
+                (click)="applyFilter('ADMIN')"
+                [style.backgroundColor]="currentFilter === 'ADMIN' ? '#f26522' : '#9c4a27'"
+                [style.border]="currentFilter === 'ADMIN' ? '2px solid #fce1cd' : '2px solid transparent'"
+                [style.boxShadow]="currentFilter === 'ADMIN' ? '0 4px 10px rgba(0,0,0,0.4)' : 'none'"
+                style="padding: 15px 16px; border-radius: 18px; font-weight: 900; font-size: 0.92rem; letter-spacing: 0.6px; cursor: pointer;">
+          ADMIN
+        </button>
+                
+        <button class="nav-pill-btn" 
+                [class.active]="currentFilter === 'STAFF'" 
+                (click)="applyFilter('STAFF')"
+                [style.backgroundColor]="currentFilter === 'STAFF' ? '#f26522' : '#9c4a27'"
+                [style.border]="currentFilter === 'STAFF' ? '2px solid #fce1cd' : '2px solid transparent'"
+                [style.boxShadow]="currentFilter === 'STAFF' ? '0 4px 10px rgba(0,0,0,0.4)' : 'none'"
+                style="padding: 15px 16px; border-radius: 18px; font-weight: 900; font-size: 0.92rem; letter-spacing: 0.6px; cursor: pointer;">
+          STAFF
+        </button>
+                
+        <button class="nav-pill-btn" 
+                [class.active]="currentFilter === 'CUSTOMER'" 
+                (click)="applyFilter('CUSTOMER')"
+                [style.backgroundColor]="currentFilter === 'CUSTOMER' ? '#f26522' : '#9c4a27'"
+                [style.border]="currentFilter === 'CUSTOMER' ? '2px solid #fce1cd' : '2px solid transparent'"
+                [style.boxShadow]="currentFilter === 'CUSTOMER' ? '0 4px 10px rgba(0,0,0,0.4)' : 'none'"
+                style="padding: 15px 16px; border-radius: 18px; font-weight: 900; font-size: 0.92rem; letter-spacing: 0.6px; cursor: pointer;">
+          CUSTOMER
+        </button>
+      </aside>
+
+      <!-- RIGHT TABLE AREA (NO BOTTOM GAP) -->
+      <section class="table-outer-panel"
+               style="background: #3a100b; border-radius: 26px; padding: 10px; height: 100%; box-sizing: border-box; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; overflow: hidden;">
+        <div class="table-inner-panel"
+             style="background: #8c4324; border-radius: 18px; padding: 18px 20px 18px; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden;">
+          
+          <!-- TABLE HEADERS (Pinned above scrollable area) -->
+          <div class="table-grid header-grid"
+               style="display: grid; grid-template-columns: 2.2fr 1.4fr 1.1fr 1.1fr; gap: 12px; padding-right: 6px; margin-bottom: 14px; flex-shrink: 0;">
+            <div class="grid-pill header-pill" style="background: #fce1cd; color: #3a100b; font-weight: 900; font-size: 0.85rem; letter-spacing: 0.6px; text-align: center; padding: 12px 12px; border-radius: 16px; box-shadow: 0 3px 0 #3a100b;">EMAIL</div>
+            <div class="grid-pill header-pill" style="background: #fce1cd; color: #3a100b; font-weight: 900; font-size: 0.85rem; letter-spacing: 0.6px; text-align: center; padding: 12px 12px; border-radius: 16px; box-shadow: 0 3px 0 #3a100b;">USERNAME</div>
+            <div class="grid-pill header-pill" style="background: #fce1cd; color: #3a100b; font-weight: 900; font-size: 0.85rem; letter-spacing: 0.6px; text-align: center; padding: 12px 12px; border-radius: 16px; box-shadow: 0 3px 0 #3a100b;">STATUS</div>
+            <div class="grid-pill header-pill" style="background: #fce1cd; color: #3a100b; font-weight: 900; font-size: 0.85rem; letter-spacing: 0.6px; text-align: center; padding: 12px 12px; border-radius: 16px; box-shadow: 0 3px 0 #3a100b;">ROLE</div>
+          </div>
+
+          <!-- SCROLLABLE DATA ROWS (Fills remaining height cleanly with no gap below) -->
+          <div class="table-body"
+               style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 11px; padding-right: 4px; margin: 0;">
+
+            <div class="audit-message" *ngIf="isLoading" style="text-align: center; color: #fce1cd; padding: 2rem; font-weight: 700;">
+              Loading users...
+            </div>
+            <div class="audit-message audit-error" *ngIf="!isLoading && loadError" style="text-align: center; color: #fecaca; padding: 2rem; font-weight: 700;">
+              {{ loadError }}
+            </div>
+            <div class="audit-message" *ngIf="!isLoading && !loadError && filteredUsers.length === 0" style="text-align: center; color: #fce1cd; padding: 2rem; font-weight: 700;">
+              No users found for this filter.
+            </div>
+
+            <div class="table-grid data-grid data-row"
+                 *ngFor="let user of filteredUsers"
+                 style="display: grid; grid-template-columns: 2.2fr 1.4fr 1.1fr 1.1fr; gap: 12px; align-items: center; flex-shrink: 0;">
+              
+              <!-- EMAIL -->
+              <div class="grid-pill data-pill"
+                   [title]="user.email"
+                   style="background: #3a100b; color: #ffffff; font-weight: 700; font-size: 0.86rem; text-align: center; padding: 12px 14px; border-radius: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid rgba(252, 225, 205, 0.14);">
+                {{ user.email }}
+              </div>
+
+              <!-- USERNAME -->
+              <div class="grid-pill data-pill"
+                   style="background: #3a100b; color: #fce1cd; font-weight: 800; font-size: 0.86rem; text-align: center; padding: 12px 14px; border-radius: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid rgba(252, 225, 205, 0.14);">
+                {{ user.username }}
+              </div>
+
+              <!-- STATUS -->
+              <div class="grid-pill data-pill"
+                   style="background: #3a100b; color: #ffffff; font-weight: 800; font-size: 0.8rem; padding: 12px 12px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid rgba(252, 225, 205, 0.14);">
+                <span [style.backgroundColor]="(user.status | uppercase) === 'ACTIVE' ? '#22c55e' : '#ef4444'"
+                      [style.boxShadow]="(user.status | uppercase) === 'ACTIVE' ? '0 0 6px #22c55e' : '0 0 6px #ef4444'"
+                      style="width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;"></span>
+                <span>{{ user.status }}</span>
+              </div>
+
+              <!-- ROLE -->
+              <div class="grid-pill data-pill"
+                   [style.backgroundColor]="(user.role | uppercase) === 'ADMIN' ? '#5b1810' : '#3a100b'"
+                   [style.borderColor]="(user.role | uppercase) === 'ADMIN' ? '#f26522' : ((user.role | uppercase) === 'CASHIER' || (user.role | uppercase) === 'STAFF' ? '#eab308' : 'rgba(252, 225, 205, 0.25)')"
+                   [style.color]="(user.role | uppercase) === 'ADMIN' ? '#ffd7ba' : ((user.role | uppercase) === 'CASHIER' || (user.role | uppercase) === 'STAFF' ? '#fef08a' : '#fce1cd')"
+                   style="font-weight: 900; font-size: 0.8rem; letter-spacing: 0.5px; text-align: center; padding: 12px 12px; border-radius: 16px; border-width: 1.5px; border-style: solid;">
+                {{ user.role }}
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- LARGER BOTTOM EDIT BUTTON -->
+    <div class="bottom-actions" style="margin-top: 14px; display: flex; justify-content: flex-start;">
+      <button class="edit-btn"
+              title="Edit Accounts"
+              (click)="goToAccountInfo()"
+              style="width: 54px; height: 54px; border-radius: 16px; background: #3a100b; border: 2.5px solid #fce1cd; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 5px 12px rgba(0, 0, 0, 0.55); transition: transform 0.15s ease, background-color 0.15s ease;">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="#f7eed8">
+          <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+        </svg>
+      </button>
+    </div>
+
+  </div>
+</div>

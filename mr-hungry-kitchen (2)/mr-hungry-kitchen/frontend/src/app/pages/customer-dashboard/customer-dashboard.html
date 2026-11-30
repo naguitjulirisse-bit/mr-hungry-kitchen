@@ -1,0 +1,1035 @@
+<div class="dashboard-bg">
+  <div class="dashboard-content">
+
+    <!-- DYNAMIC TOP HEADER -->
+    <header class="header-container" *ngIf="activeView !== 'checkout'">
+      
+      <!-- Hamburger Menu Wrapper -->
+      <div class="nav-menu-wrapper" *ngIf="!isGuestMode">
+        
+        <button class="nav-icon-btn hamburger-btn" (click)="toggleNavMenu()">
+          ☰
+        </button>
+        
+        <!-- Dropdown navigation -->
+        <div class="nav-dropdown" *ngIf="showNavMenu">
+          <button *ngIf="activeView !== 'main'" class="dropdown-item" (click)="switchView('main')">
+            🏠 HOME
+          </button>
+          
+          <button *ngIf="activeView !== 'menu'" class="dropdown-item" (click)="switchView('menu')">
+            📖 MENU
+          </button>
+
+          <button *ngIf="activeView !== 'cart'" class="dropdown-item" (click)="switchView('cart')">
+            🛒 FOOD CART
+          </button>
+
+          <button class="dropdown-item" (click)="openStoreOccupancyModal()">
+            🏢 STORE OCCUPANCY
+          </button>
+
+          <button *ngIf="!showMyOrdersModal" class="dropdown-item" (click)="openMyOrdersModal()">
+            🧾 VIEW ORDERS
+          </button>
+        </div>
+      </div>
+      
+      <!-- Title Banner -->
+      <div class="guest-header-action" *ngIf="isGuestMode">
+        <span>BROWSING AS GUEST</span>
+        <button type="button" (click)="returnToLogin()">LOG IN / REGISTER</button>
+      </div>
+
+      <div class="title-pill">
+        <h2 *ngIf="activeView === 'main'">WELCOME {{ customerName | uppercase }}!</h2>
+        <h2 *ngIf="activeView === 'menu'">ORDER MENU</h2>
+        <h2 *ngIf="activeView === 'cart'">FOOD CART</h2>
+      </div>
+
+      <button *ngIf="!isGuestMode"
+              type="button"
+              class="loyalty-balance-button"
+              (click)="openRewardsModal()"
+              aria-label="Open My Rewards">
+        ★ {{ isLoadingLoyaltyPoints ? '...' : (loyaltyBalanceLoaded ? (loyaltyPoints | number:'1.0-2') : '—') }} PT
+      </button>
+
+      <!-- Logo -->
+      <div class="logo-circle">
+        <img src="/logo.png" alt="Mr Hungry Kitchen" onerror="this.style.display='none'"/>
+        <span class="logo-fallback" *ngIf="!customerName">MR HUNGRY</span>
+      </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- VIEW 1: MAIN DASHBOARD PAGE                -->
+    <!-- ========================================== -->
+    <ng-container *ngIf="activeView === 'main'">
+      
+      <!-- NEW DEALS (FIXED FRAME SIZE + LEFT-TO-RIGHT SCROLLABLE, NO "NEW!" RIBBON) -->
+      <section class="brown-panel">
+        <div class="panel-badge light-badge">NEW DEALS</div>
+        
+        <!-- Dynamic Deals Uploaded from Admin -->
+        <div class="cards-row" *ngIf="newDeals.length > 0"
+             style="display: flex; flex-wrap: nowrap; gap: 18px; overflow-x: auto; overflow-y: hidden; padding: 8px 4px 14px 4px; scroll-behavior: smooth; justify-content: flex-start;">
+          <div class="food-card"
+               *ngFor="let deal of newDeals"
+               style="flex: 0 0 230px; width: 230px; min-width: 230px; max-width: 230px; height: 155px; position: relative; overflow: hidden; border-radius: 16px;">
+            <img [src]="deal.image" alt="New Deal" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px; display: block;" />
+          </div>
+        </div>
+
+        <!-- Default Fallback Cards when no admin deals exist yet -->
+        <div class="cards-row" *ngIf="newDeals.length === 0">
+          <div class="food-card">
+            <div class="food-img placeholder-img"></div>
+          </div>
+          <div class="food-card">
+            <div class="food-img placeholder-img"></div>
+          </div>
+          <div class="food-card">
+            <div class="card-tag popular-tag">MOST<br>POPULAR</div>
+            <div class="food-img placeholder-img"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TOP PICKS (GROUPED BY ITEM CATEGORY) -->
+      <section class="brown-panel top-picks-panel">
+        <div class="panel-badge dark-badge">TOP PICKS</div>
+        
+        <div class="menu-list">
+          <ng-container *ngFor="let group of groupedTopPicks">
+            <h3 class="menu-category-title">{{ group.category }}</h3>
+            
+            <div class="menu-row"
+                 *ngFor="let item of group.items"
+                 (click)="openItemModal(item)"
+                 [style.opacity]="item.status === 'UNAVAILABLE' ? '0.45' : '1'"
+                 [style.cursor]="item.status === 'UNAVAILABLE' ? 'not-allowed' : 'pointer'"
+                 [style.pointer-events]="item.status === 'UNAVAILABLE' ? 'none' : 'auto'">
+              <span class="menu-item-info">
+                <span class="menu-name">{{ item.name }}</span>
+                <span class="menu-tags">
+                  <span *ngIf="isItemEligibleForPoints(item)" class="points-badge">+{{ estimatePointsForItem(item) }} PT EST.</span>
+                  <span *ngIf="item.pointsCost > 0" class="points-badge reward-points-badge">{{ item.pointsCost | number:'1.0-2' }} PT REWARD</span>
+                  <span *ngIf="item.status === 'UNAVAILABLE'" class="unavailable-pill">UNAVAILABLE</span>
+                </span>
+              </span>
+              <span class="menu-price">₱{{ item.price }}</span>
+            </div>
+          </ng-container>
+
+          <div *ngIf="topPickItems.length === 0" style="text-align: center; color: #fce1cd; padding: 1rem;">
+            No top picks featured yet.
+          </div>
+        </div>
+      </section>
+
+      <!-- FIXED ORDER BUTTON -->
+      <div style="position: fixed; bottom: 48px; left: 50%; transform: translateX(-50%); z-index: 999;">
+        <button class="order-circle-btn" (click)="switchView('menu')" style="box-shadow: 0px 8px 15px rgba(0,0,0,0.4);">
+          ORDER
+        </button>
+      </div>
+      
+    </ng-container>
+
+    <!-- ========================================== -->
+    <!-- VIEW 2: ORDER MENU PAGE                    -->
+    <!-- ========================================== -->
+    <ng-container *ngIf="activeView === 'menu'">
+      <button type="button" class="customer-occupancy-card" (click)="openStoreOccupancyModal()">
+        <span class="customer-occupancy-value">{{ storeOccupancy }}%</span>
+        <span class="customer-occupancy-copy">
+          <strong>STORE OCCUPANCY</strong>
+          <small>{{ occupiedTablesCount }}/{{ TOTAL_TABLES }} tables currently occupied</small>
+        </span>
+        <span class="customer-occupancy-action">VIEW TABLES</span>
+      </button>
+
+      <div class="menu-layout">
+        
+        <!-- Sidebar (Scrollable if many categories exist) -->
+        <div class="sidebar" style="max-height: 68vh; overflow-y: auto; padding-right: 6px;">
+          <div class="sidebar-title">CATEGORIES</div>
+          <button class="sidebar-btn" 
+                  *ngFor="let cat of menuCategories"
+                  [style.opacity]="selectedCategory === cat ? '1' : '0.6'"
+                  [style.border-left]="selectedCategory === cat ? '4px solid white' : 'none'"
+                  (click)="selectCategory(cat)">
+            {{ cat }}
+          </button>
+        </div>
+
+        <!-- Grid Content (Fixed height + Vertical Scrollable) -->
+        <div class="menu-grid">
+          <div class="brown-panel minimal-panel menu-scroll-box order-menu-panel">
+            
+            <div class="menu-search-toolbar">
+              <div class="menu-search-control">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <circle cx="10.8" cy="10.8" r="6.8"></circle>
+                  <path d="m16 16 5 5"></path>
+                </svg>
+                <input id="orderMenuSearch"
+                       type="search"
+                       [(ngModel)]="menuSearchTerm"
+                       placeholder="Search meals, drinks, or categories..."
+                       aria-label="Search menu items"
+                       autocomplete="off" />
+                <button *ngIf="menuSearchTerm"
+                        type="button"
+                        (click)="clearMenuSearch()"
+                        aria-label="Clear search">
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <div *ngIf="filteredMenuItems.length === 0" class="menu-empty-state">
+              <strong>{{ menuSearchTerm.trim() ? 'No matching items found' : 'No items in this category yet' }}</strong>
+              <span>Try another search or choose a different category.</span>
+            </div>
+
+            <div class="consistent-cards-grid">
+              
+              <div class="menu-item-card" 
+                   *ngFor="let item of filteredMenuItems" 
+                   (click)="openItemModal(item)"
+                   [style.cursor]="item.status === 'UNAVAILABLE' ? 'not-allowed' : 'pointer'"
+                   [style.pointer-events]="item.status === 'UNAVAILABLE' ? 'none' : 'auto'">
+                
+                <div class="food-card fixed-size-card"
+                     style="position: relative; overflow: hidden;"
+                     [style.opacity]="item.status === 'UNAVAILABLE' ? '0.45' : '1'"
+                     [style.filter]="item.status === 'UNAVAILABLE' ? 'grayscale(70%)' : 'none'">
+                  
+                  <!-- UNAVAILABLE NOTE OVERLAY -->
+                  <div *ngIf="item.status === 'UNAVAILABLE'"
+                       style="position: absolute; inset: 0; background: rgba(25, 10, 5, 0.55); display: flex; align-items: center; justify-content: center; z-index: 10;">
+                    <span style="background: #dc2626; color: #ffffff; font-weight: 900; font-size: 0.78rem; padding: 6px 14px; border-radius: 20px; letter-spacing: 1px; box-shadow: 0 3px 8px rgba(0,0,0,0.6);">
+                      UNAVAILABLE
+                    </span>
+                  </div>
+
+                  <div class="card-tag new-tag" *ngIf="item.isNew && item.status !== 'UNAVAILABLE'">New!</div>
+                  <div class="card-tag popular-tag" *ngIf="item.isPopular && item.status !== 'UNAVAILABLE'">MOST<br>POPULAR</div>
+                  <img *ngIf="item.image" [src]="item.image" [alt]="item.name" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;" />
+                  <div *ngIf="!item.image" class="food-img placeholder-img"></div>
+                </div>
+                
+                <div class="card-text-details" [style.opacity]="item.status === 'UNAVAILABLE' ? '0.55' : '1'">
+                  {{item.name}}
+                  <span *ngIf="isItemEligibleForPoints(item)" class="points-badge">+{{ estimatePointsForItem(item) }} PT EST.</span>
+                  <span *ngIf="item.pointsCost > 0" class="points-badge reward-points-badge">{{ item.pointsCost | number:'1.0-2' }} PT REWARD</span>
+                  <br><span>₱{{item.price}}</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ========================================== -->
+    <!-- VIEW 3: FOOD CART                          -->
+    <!-- ========================================== -->
+    <ng-container *ngIf="activeView === 'cart'">
+      <div class="menu-layout">
+        <div class="menu-grid">
+          <div class="brown-panel minimal-panel" style="width: 100%; min-height: 450px; padding: 20px;">
+            
+            <div *ngIf="!cart || cart.length === 0" style="text-align: center; color: white; padding: 5rem 2rem; font-size: 1.2rem; font-weight: bold;">
+              Your food cart is currently empty!<br>
+              <span style="font-size: 0.9rem; color: #ffcda9; font-weight: normal;">Go back to the Order Menu to add some delicious items.</span>
+            </div>
+
+            <div class="consistent-cards-grid" *ngIf="cart && cart.length > 0">
+              
+              <div class="menu-item-card" *ngFor="let item of cart"> 
+                <div class="food-card fixed-size-card">
+                  <img *ngIf="item.image" [src]="item.image" [alt]="item.name" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;" />
+                  <div *ngIf="!item.image" class="food-img placeholder-img"></div>
+                </div>
+
+                <div class="cart-quantity-control">
+                  <button type="button" (click)="decreaseCartQuantity(item)" aria-label="Decrease quantity">−</button>
+                  <span>QTY {{ item.quantity || 1 }}</span>
+                  <button type="button" (click)="increaseCartQuantity(item)" aria-label="Increase quantity">+</button>
+                </div>
+                
+                <div style="margin-top: 12px; display: flex; justify-content: space-between; gap: 8px;">
+                  <button class="target-btn-add" (click)="addToOrder(item, item.quantity || 1)" style="font-size: 0.8rem; padding: 10px; flex-grow: 1; display: flex; align-items: center; justify-content: center; gap: 5px;">
+                    <span style="color: #ffd700;">★</span> ADD TO ORDER
+                  </button>
+                  <button (click)="removeFromCart(item)" style="background-color: #5c1e15; color: white; border: 1px solid #3a100b; border-radius: 8px; padding: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s;" onmouseover="this.style.backgroundColor='#8b2518'" onmouseout="this.style.backgroundColor='#5c1e15'" title="Remove from Cart">
+                    🗑️
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- ========================================== -->
+    <!-- VIEW 4: CHECKOUT PAGE                      -->
+    <!-- ========================================== -->
+    <ng-container *ngIf="activeView === 'checkout'">
+      <div class="checkout-view-container">
+        
+        <div class="checkout-top-actions">
+          <button class="checkout-back-btn" (click)="switchView('main')">
+            <span class="plus-icon">+</span>
+          </button>
+          <button class="pay-btn" (click)="openPaymentModal()" [disabled]="orderItems.length === 0 || isSubmittingOrder">
+            {{ isSubmittingOrder ? 'WAIT...' : 'PAY' }}
+          </button>
+        </div>
+
+        <div class="checkout-panel">
+          <div class="summary-header-pill">ORDER SUMMARY</div>
+          
+          <div class="checkout-inner-layout">
+            <div class="checkout-content">
+              <div class="order-list-badge">ORDER LIST</div>
+              <div *ngIf="orderItems.length > 0" class="estimated-points-note">
+                ESTIMATED POINTS TO EARN: +{{ estimatedPointsToEarn | number:'1.0-2' }} PT
+              </div>
+              
+              <div class="checkout-items-list">
+                
+                <div *ngIf="orderItems.length === 0" class="checkout-empty-msg">
+                  Your order summary is empty.
+                </div>
+
+                <div class="checkout-item-row" *ngFor="let orderItem of orderItems">
+                  
+                  <div class="checkout-img-card">
+                    <img *ngIf="orderItem.item.image" [src]="orderItem.item.image" [alt]="orderItem.item.name" />
+                    <div *ngIf="!orderItem.item.image" class="food-img placeholder-img"></div>
+                  </div>
+                  
+                  <div class="checkout-item-body">
+                    
+                    <div class="checkout-item-info">
+                      <div class="checkout-item-name">{{ orderItem.item.name }}</div>
+                      <div class="checkout-item-price">
+                        <ng-container *ngIf="orderItem.item.isReward; else regularCheckoutPrice">
+                          FREE REWARD<br><small>₱0.00 • {{ orderItem.item.pointsCost | number:'1.0-2' }} PT</small>
+                        </ng-container>
+                        <ng-template #regularCheckoutPrice>₱{{ orderItem.item.price }}</ng-template>
+                      </div>
+                    </div>
+                    
+                    <div class="checkout-qty-controls">
+                      <button class="qty-btn qty-btn-minus" (click)="decreaseQty(orderItem)" aria-label="Decrease quantity">−</button>
+                      <div class="qty-value">{{ orderItem.quantity }}</div>
+                      <button class="qty-btn qty-btn-plus" (click)="increaseQty(orderItem)" aria-label="Increase quantity">+</button>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+
+              <div class="estimated-total-pill">
+                <span class="estimated-label">ESTIMATED TOTAL</span>
+                <span class="dashed-line"></span>
+                <span class="estimated-value">₱{{ cartTotal | number:'1.2-2' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+      </div>
+    </ng-container>
+
+  </div> <!-- END OF DASHBOARD-CONTENT -->
+
+  <!-- ========================================== -->
+  <!-- ITEM ENLARGED PREVIEW MODAL (SHARED)       -->
+  <!-- ========================================== -->
+  <div class="item-modal-overlay" *ngIf="selectedItemForModal" (click)="closeItemModal()">
+    <div class="target-modal-card" (click)="$event.stopPropagation()"
+         style="position: relative; width: min(460px, calc(100vw - 32px)); max-width: calc(100vw - 32px); box-sizing: border-box;">
+      
+      <button class="target-close-btn" (click)="closeItemModal()"
+              style="position: absolute; top: -16px; right: -16px;">✕</button>
+      
+      <div class="target-modal-img-wrapper">
+        <img *ngIf="selectedItemForModal.image" [src]="selectedItemForModal.image" [alt]="selectedItemForModal.name" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;" />
+        <div *ngIf="!selectedItemForModal.image" class="target-modal-inner-img placeholder-img"></div>
+      </div>
+
+      <!-- DARK BROWN BOX FOR ITEM NAME & PRICE -->
+      <div class="target-modal-info-row"
+           style="display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; max-width: 100%; box-sizing: border-box; background-color: #3a100b; border: 2px solid #2a0b07; border-radius: 14px; padding: 12px 16px; margin: 12px 0; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);">
+        <span class="target-item-title"
+              [style.fontSize]="getModalTitleFontSize(selectedItemForModal.name)"
+              style="flex: 1 1 auto; min-width: 0; max-width: none; color: #ffffff; font-weight: 800; white-space: normal; word-break: break-word; overflow-wrap: break-word; line-height: 1.3; text-align: left;">
+          {{ selectedItemForModal.name }}
+        </span>
+        <span class="target-item-price"
+              style="flex: 0 0 auto; background-color: #8c4324; border: 1.5px solid #fce1cd; color: #fce1cd; font-weight: 900; font-size: 1rem; padding: 6px 14px; border-radius: 10px; white-space: nowrap; text-align: right;">
+          ₱{{ selectedItemForModal.price }}
+        </span>
+      </div>
+      <div *ngIf="isItemEligibleForPoints(selectedItemForModal)" class="item-points-detail">
+        Estimated +{{ estimatePointsForItem(selectedItemForModal) | number:'1.0-2' }} PT at {{ loyaltySettings.earnPercentage }}% when your order is accepted or paid online.
+      </div>
+      <div *ngIf="selectedItemForModal.pointsCost > 0" class="item-points-detail reward-points-detail">
+        Redeem this item for {{ selectedItemForModal.pointsCost | number:'1.0-2' }} PT in MY REWARDS.
+      </div>
+
+      <div class="target-modal-action-row" *ngIf="!isGuestMode">
+        <button class="target-btn-add" (click)="addToOrder(selectedItemForModal)">
+          ADD TO ORDER
+        </button>
+        <button class="target-btn-cart" (click)="addToCart(selectedItemForModal)">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="white">
+            <path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0 0 20 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/>
+          </svg>
+        </button>
+      </div>
+      <button *ngIf="isGuestMode"
+              type="button"
+              class="guest-order-btn"
+              (click)="returnToLogin()">
+        LOG IN OR REGISTER TO ORDER
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SLIDING ORDER LIST DRAWER                  -->
+  <!-- ========================================== -->
+  <div class="order-list-drawer" [class.open]="isOrderListDrawerOpen" *ngIf="!isGuestMode">
+    
+    <button class="drawer-toggle-btn" (click)="toggleOrderListDrawer()">
+      {{ isOrderListDrawerOpen ? '▶' : '◀' }}
+    </button>
+
+    <div class="drawer-content">
+      <div class="drawer-header">
+        <h3>ORDER LIST</h3>
+      </div>
+      <div *ngIf="orderItems.length > 0" class="estimated-points-note">
+        ESTIMATED +{{ estimatedPointsToEarn | number:'1.0-2' }} PT
+      </div>
+
+      <div class="drawer-items-container">
+        <div *ngIf="orderItems.length === 0" style="text-align: center; color: white; padding: 20px;">
+          Order list is empty
+        </div>
+
+        <div class="drawer-item" *ngFor="let cartItem of orderItems">
+          <div class="food-card minimal-card">
+            <img *ngIf="cartItem.item.image" [src]="cartItem.item.image" [alt]="cartItem.item.name" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;" />
+            <div *ngIf="!cartItem.item.image" class="food-img placeholder-img"></div>
+          </div>
+          <div class="item-controls">
+            <div style="color: white; font-size: 0.75rem; flex-grow: 1; padding: 0 10px;">
+              {{ cartItem.item.name }} <br>
+              <ng-container *ngIf="cartItem.item.isReward; else regularDrawerPrice">
+                FREE REWARD • ₱0.00
+              </ng-container>
+              <ng-template #regularDrawerPrice>₱{{ cartItem.item.price * cartItem.quantity }}</ng-template>
+            </div>
+            <button class="icon-circle" (click)="removeFromOrder(cartItem)">🗑️</button>
+            <div class="qty-control">
+              <button class="icon-circle small" (click)="decreaseQty(cartItem)">➖</button>
+              <span class="qty-num">{{ cartItem.quantity }}</span>
+              <button class="icon-circle small" (click)="increaseQty(cartItem)">➕</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="checkout-btn" (click)="goToCheckout()">CHECKOUT</button>
+    </div>
+
+    <!-- FLOATING SETTINGS -->
+    <div class="floating-settings">
+      <div class="settings-menu" *ngIf="showSettingsMenu">
+        <button class="settings-btn" (click)="openCustomerProfileModal()">EDIT PROFILE</button>
+        <button class="settings-btn" (click)="logout()">LOG OUT</button>
+        <button class="settings-btn" (click)="openHelpModal()">HELP</button>
+      </div>
+      <button class="gear-btn" (click)="toggleSettings()">⚙️</button>
+    </div>
+  </div>
+
+  <!-- CUSTOMER STORE OCCUPANCY MODAL -->
+  <div class="customer-occupancy-overlay"
+       *ngIf="showStoreOccupancyModal"
+       (click)="closeStoreOccupancyModal()">
+    <section class="customer-occupancy-modal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="customerOccupancyTitle"
+             (click)="$event.stopPropagation()">
+      <button type="button"
+              class="customer-occupancy-close"
+              (click)="closeStoreOccupancyModal()"
+              aria-label="Close store occupancy">
+        ✕
+      </button>
+      <h2 id="customerOccupancyTitle">STORE OCCUPANCY • TABLES 1–20</h2>
+      <p class="customer-occupancy-description">
+        Live table status updates automatically. Tables with active orders are occupied and become unoccupied when completed.
+      </p>
+
+      <p *ngIf="storeOccupancyError" class="customer-occupancy-error" role="alert">
+        {{ storeOccupancyError }}
+      </p>
+
+      <ng-container *ngIf="!storeOccupancyError">
+        <div class="customer-occupancy-summary">
+          <strong>OCCUPANCY: {{ storeOccupancy }}% ({{ occupiedTablesCount }}/{{ TOTAL_TABLES }})</strong>
+          <div class="customer-occupancy-legend">
+            <span><i class="occupied-dot"></i> Occupied</span>
+            <span><i class="available-dot"></i> Unoccupied</span>
+          </div>
+        </div>
+
+        <div class="customer-occupancy-grid">
+          <div *ngFor="let table of tablesList"
+               class="customer-table-tile"
+               [class.occupied]="table.occupied"
+               [class.unoccupied]="!table.occupied">
+            <strong>TABLE {{ table.tableNumber }}</strong>
+            <span>{{ table.occupied ? 'OCCUPIED' : 'UNOCCUPIED' }}</span>
+          </div>
+        </div>
+      </ng-container>
+    </section>
+  </div>
+
+  <!-- CUSTOMER PERSONAL INFORMATION MODAL -->
+  <div class="item-modal-overlay customer-profile-overlay"
+       *ngIf="showProfileModal"
+       (click)="closeCustomerProfileModal()">
+    <div class="target-modal-card customer-profile-modal"
+         (click)="$event.stopPropagation()">
+      <button type="button"
+              class="target-close-btn"
+              (click)="closeCustomerProfileModal()"
+              [disabled]="isSavingProfile"
+              aria-label="Close profile editor">
+        ✕
+      </button>
+
+      <div class="customer-profile-title">EDIT PERSONAL INFORMATION</div>
+
+      <div class="customer-profile-field">
+        <label for="profileUsername">USERNAME</label>
+        <input id="profileUsername"
+               type="text"
+               autocomplete="username"
+               [(ngModel)]="profileForm.username"
+               [disabled]="isSavingProfile" />
+      </div>
+
+      <div class="customer-profile-field">
+        <label for="profileEmail">EMAIL</label>
+        <input id="profileEmail"
+               type="email"
+               autocomplete="email"
+               [(ngModel)]="profileForm.email"
+               [disabled]="isSavingProfile" />
+      </div>
+
+      <div class="customer-profile-field">
+        <label for="profileContact">CONTACT NUMBER</label>
+        <input id="profileContact"
+               type="tel"
+               autocomplete="tel"
+               [(ngModel)]="profileForm.contact"
+               [disabled]="isSavingProfile" />
+      </div>
+
+      <div class="customer-profile-field">
+        <label for="profileNewPassword">NEW PASSWORD (OPTIONAL)</label>
+        <input id="profileNewPassword"
+               type="password"
+               autocomplete="new-password"
+               placeholder="Leave blank to keep your current password"
+               [(ngModel)]="profileForm.newPassword"
+               [disabled]="isSavingProfile" />
+      </div>
+
+      <div class="customer-profile-field" *ngIf="profileForm.newPassword">
+        <label for="profileConfirmNewPassword">CONFIRM NEW PASSWORD</label>
+        <input id="profileConfirmNewPassword"
+               type="password"
+               autocomplete="new-password"
+               [(ngModel)]="profileForm.confirmNewPassword"
+               [disabled]="isSavingProfile" />
+      </div>
+
+      <p *ngIf="profileError" class="customer-profile-message customer-profile-error" role="alert">
+        {{ profileError }}
+      </p>
+      <p *ngIf="profileSuccess" class="customer-profile-message customer-profile-success" role="status">
+        {{ profileSuccess }}
+      </p>
+
+      <div class="customer-profile-actions">
+        <button type="button"
+                class="customer-profile-cancel"
+                (click)="closeCustomerProfileModal()"
+                [disabled]="isSavingProfile">
+          CANCEL
+        </button>
+        <button type="button"
+                class="customer-profile-save"
+                (click)="saveCustomerProfile()"
+                [disabled]="isSavingProfile">
+          {{ isSavingProfile ? 'SAVING...' : 'SAVE CHANGES' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- CUSTOMER LOYALTY REWARDS MODAL             -->
+  <!-- ========================================== -->
+  <div class="item-modal-overlay rewards-overlay"
+       *ngIf="showRewardsModal"
+       (click)="closeRewardsModal()">
+    <section class="rewards-modal"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="rewardsTitle"
+             (click)="$event.stopPropagation()">
+      <button type="button"
+              class="rewards-close-button"
+              (click)="closeRewardsModal()"
+              aria-label="Close My Rewards">✕</button>
+      <h2 id="rewardsTitle">MY REWARDS</h2>
+      <div class="rewards-balance">
+        <span>YOUR POINT BALANCE</span>
+        <strong>{{ isLoadingLoyaltyPoints ? '...' : (loyaltyBalanceLoaded ? (loyaltyPoints | number:'1.0-2') : '—') }} PT</strong>
+      </div>
+
+      <div class="milestone-list" *ngIf="loyaltyBalanceLoaded && loyaltyMilestonesLoaded">
+        <article class="milestone-card" *ngFor="let goal of rewardMilestones">
+          <div class="milestone-heading">
+            <strong>{{ goal | number:'1.0-2' }} PT MILESTONE</strong>
+            <span>{{ getMilestoneProgress(goal) | number:'1.0-2' }} / {{ goal | number:'1.0-2' }} PT</span>
+          </div>
+          <div class="stamp-tracker" [attr.aria-label]="getMilestoneProgress(goal) + ' of ' + goal + ' points collected'">
+            <span *ngFor="let stamp of rewardStampSlots.slice(0, getMilestoneStampCount(goal))"
+                  class="reward-stamp"
+                  [class.filled]="isMilestoneStampFilled(goal, stamp)">★</span>
+          </div>
+          <div class="milestone-status">
+            {{ loyaltyPoints >= goal ? 'MILESTONE REACHED' : (getMilestoneRemaining(goal) | number:'1.0-2') + ' MORE PT TO GO' }}
+          </div>
+        </article>
+      </div>
+      <p *ngIf="!loyaltyBalanceLoaded" class="rewards-empty">
+        {{ isLoadingLoyaltyPoints ? 'Loading your reward progress...' : 'Your reward progress is unavailable until your points balance loads.' }}
+      </p>
+      <p *ngIf="loyaltyBalanceLoaded && !loyaltyMilestonesLoaded" class="rewards-empty">
+        Milestone goals could not be loaded. Please try again later.
+      </p>
+
+      <div class="rewards-items-section">
+        <h3>AVAILABLE REWARDS</h3>
+        <p *ngIf="rewardItems.length === 0" class="rewards-empty">
+          No reward items are available right now.
+        </p>
+        <article class="reward-item-row" *ngFor="let reward of rewardItems">
+          <div class="reward-item-copy">
+            <strong>{{ reward.name }}</strong>
+            <span>{{ reward.pointsCost | number:'1.0-2' }} PT • FREE REWARD</span>
+          </div>
+          <button type="button"
+                  class="reward-redeem-button"
+                  [disabled]="isLoadingLoyaltyPoints || !loyaltyBalanceLoaded || isRedeemingReward || !canRedeemReward(reward)"
+                  (click)="redeemReward(reward)">
+            {{ isRedeemingReward ? 'ADDING...' : (!loyaltyBalanceLoaded ? 'LOAD POINTS' : (canRedeemReward(reward) ? 'REDEEM' : 'NOT ENOUGH PT')) }}
+          </button>
+        </article>
+      </div>
+
+      <p *ngIf="pendingRewardPointsCost > 0" class="rewards-pending-note">
+        {{ pendingRewardPointsCost | number:'1.0-2' }} PT are reserved in your current order and will be used when the cashier accepts a cash order or online payment is confirmed.
+      </p>
+      <p *ngIf="rewardMessage" class="rewards-message" role="status">{{ rewardMessage }}</p>
+      <p *ngIf="rewardError" class="rewards-error" role="alert">{{ rewardError }}</p>
+      <button type="button" class="rewards-done-button" (click)="closeRewardsModal()">DONE</button>
+    </section>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- HELP & ORDERING GUIDE MODAL                -->
+  <!-- ========================================== -->
+  <div class="item-modal-overlay" *ngIf="showHelpModal" (click)="closeHelpModal()" style="background-color: rgba(26, 7, 5, 0.8);">
+    
+    <div class="target-modal-card" (click)="$event.stopPropagation()" style="background-color: #5c1e15; border: 3px solid #3a100b; padding: 30px; border-radius: 20px; max-width: 450px; position: relative; box-shadow: 8px 8px 0px #3a100b;">
+      
+      <button class="target-close-btn" (click)="closeHelpModal()" style="position: absolute; top: -15px; right: -15px; background-color: #3a100b; border: 3px solid #ffcda9; color: #ffcda9; width: 40px; height: 40px; border-radius: 50%; font-weight: bold; cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 1.2rem; box-shadow: 2px 2px 0px #2a0b07; transition: 0.2s;">
+        ✕
+      </button>
+      
+      <div style="background-color: #a44f32; border: 2px solid #3a100b; border-radius: 25px; padding: 12px; text-align: center; margin-bottom: 25px; box-shadow: 4px 4px 0px #3a100b;">
+        <h2 style="color: white; margin: 0; font-size: 1.2rem; letter-spacing: 1px; font-weight: bold;">HOW TO ORDER</h2>
+      </div>
+      
+      <div style="background-color: #3a100b; border-radius: 12px; padding: 20px; margin-bottom: 25px; border: 1px solid #2a0b07;">
+        
+        <div style="display: flex; gap: 12px; margin-bottom: 15px; align-items: flex-start;">
+          <div style="background-color: #ffd700; color: #3a100b; font-weight: bold; width: 24px; height: 24px; border-radius: 50%; display: flex; justify-content: center; align-items: center; flex-shrink: 0; font-size: 0.9rem;">1</div>
+          <div style="font-size: 0.95rem; line-height: 1.4; color: white;">Browse the menu and click on any item to view details.</div>
+        </div>
+        
+        <div style="display: flex; gap: 12px; margin-bottom: 15px; align-items: flex-start;">
+          <div style="background-color: #ffd700; color: #3a100b; font-weight: bold; width: 24px; height: 24px; border-radius: 50%; display: flex; justify-content: center; align-items: center; flex-shrink: 0; font-size: 0.9rem;">2</div>
+          <div style="font-size: 0.95rem; line-height: 1.4; color: white;">Click <b style="color: #ffd700;">ADD TO ORDER</b> to add it to your active session.</div>
+        </div>
+        
+        <div style="display: flex; gap: 12px; margin-bottom: 15px; align-items: flex-start;">
+          <div style="background-color: #ffd700; color: #3a100b; font-weight: bold; width: 24px; height: 24px; border-radius: 50%; display: flex; justify-content: center; align-items: center; flex-shrink: 0; font-size: 0.9rem;">3</div>
+          <div style="font-size: 0.95rem; line-height: 1.4; color: white;">Open the <b style="color: #ffcda9;">Order List</b> on the right to adjust quantities.</div>
+        </div>
+        
+        <div style="display: flex; gap: 12px; margin-bottom: 15px; align-items: flex-start;">
+          <div style="background-color: #ffd700; color: #3a100b; font-weight: bold; width: 24px; height: 24px; border-radius: 50%; display: flex; justify-content: center; align-items: center; flex-shrink: 0; font-size: 0.9rem;">4</div>
+          <div style="font-size: 0.95rem; line-height: 1.4; color: white;">Click <b style="color: #ffcda9;">CHECKOUT</b> to view your summary and pay.</div>
+        </div>
+        
+      </div>
+
+      <div style="background-color: #fcebd5; border: 2px solid #3a100b; padding: 15px; border-radius: 12px; text-align: center; box-shadow: 4px 4px 0px #3a100b;">
+        <div style="color: #a44f32; font-weight: bold; margin-bottom: 5px; font-size: 1.1rem; display: flex; justify-content: center; align-items: center; gap: 8px;">
+          <span>⚠️</span> STORE POLICY
+        </div>
+        <div style="color: #3a100b; font-size: 0.9rem; line-height: 1.4; font-weight: 500;">
+          We only support physical, in-store purchases. <b style="color: #c0392b;">Delivery is not available</b> at this time.
+        </div>
+      </div>
+      
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- ORDER TYPE, PAYMENT METHOD & TABLE NUMBER MODAL -->
+  <!-- ========================================== -->
+  <div class="payment-modal-overlay" *ngIf="showPaymentModal" (click)="closePaymentModal()"
+       style="position: fixed; inset: 0; background: rgba(26, 7, 5, 0.85); display: flex; align-items: center; justify-content: center; z-index: 2000;">
+    <div class="payment-modal-card" (click)="$event.stopPropagation()"
+         style="background: #4a2111; border: 3px solid #fce1cd; border-radius: 22px; padding: 30px 26px; text-align: center; color: #fce1cd; max-width: 400px; width: 90%; box-shadow: 0 12px 28px rgba(0,0,0,0.65); position: relative;">
+      
+      <button (click)="closePaymentModal()" 
+              style="position: absolute; top: -14px; right: -14px; width: 36px; height: 36px; border-radius: 50%; background: #3a100b; border: 2px solid #fce1cd; color: #fce1cd; font-weight: bold; cursor: pointer;">
+        ✕
+      </button>
+
+      <div style="background: #8c4324; border: 2px solid #fce1cd; border-radius: 20px; padding: 10px 18px; font-weight: 900; font-size: 1.15rem; letter-spacing: 1px; margin-bottom: 14px;">
+        SELECT PAYMENT METHOD
+      </div>
+
+      <p style="font-size: 0.95rem; margin-bottom: 16px;">
+        Total Amount: <strong>₱{{ cartTotal | number:'1.2-2' }}</strong>
+      </p>
+
+      <div role="group" aria-label="Order type"
+           style="display: flex; gap: 10px; margin-bottom: 14px;">
+        <button type="button"
+                (click)="selectOrderType('DINE_IN')"
+                [attr.aria-pressed]="orderType === 'DINE_IN'"
+                [style.background]="orderType === 'DINE_IN' ? '#fce1cd' : '#8c4324'"
+                [style.color]="orderType === 'DINE_IN' ? '#4a2111' : '#fce1cd'"
+                style="flex: 1; border: 2px solid #fce1cd; border-radius: 14px; padding: 11px 8px; font-size: 0.9rem; font-weight: 900; cursor: pointer;">
+          DINE IN
+        </button>
+        <button type="button"
+                (click)="selectOrderType('TAKEOUT')"
+                [attr.aria-pressed]="orderType === 'TAKEOUT'"
+                [style.background]="orderType === 'TAKEOUT' ? '#fce1cd' : '#8c4324'"
+                [style.color]="orderType === 'TAKEOUT' ? '#4a2111' : '#fce1cd'"
+                style="flex: 1; border: 2px solid #fce1cd; border-radius: 14px; padding: 11px 8px; font-size: 0.9rem; font-weight: 900; cursor: pointer;">
+          TAKEOUT
+        </button>
+      </div>
+
+      <!-- TABLE NUMBER INPUT BOX (DINE IN ONLY) -->
+      <div *ngIf="orderType === 'DINE_IN'"
+           style="background: #3a100b; border: 2px solid #ce784a; border-radius: 16px; padding: 12px 14px; margin-bottom: 18px; text-align: left;">
+        <label for="tableNumberInput" style="display: block; font-size: 0.82rem; font-weight: 900; letter-spacing: 0.8px; color: #ffcda9; margin-bottom: 6px;">
+          ENTER TABLE NUMBER (1–20)
+        </label>
+        <input id="tableNumberInput"
+               type="number"
+               min="1"
+               max="20"
+               step="1"
+               inputmode="numeric"
+               [(ngModel)]="tableNumber"
+               (input)="onTableNumberInput($event)"
+               placeholder="e.g. 5 (1 - 20)"
+               style="width: 100%; box-sizing: border-box; background: #fce1cd; color: #3a100b; border: 2px solid #8c4324; border-radius: 12px; padding: 10px 14px; font-size: 1.05rem; font-weight: 900; text-align: center; outline: none;" />
+        <div *ngIf="tableNumberError" style="color: #ff6b6b; font-size: 0.8rem; font-weight: 700; margin-top: 6px; text-align: center;">
+          {{ tableNumberError }}
+        </div>
+      </div>
+
+      <div *ngIf="paymentError" role="alert"
+           style="color: #ff9a8b; font-size: 0.85rem; font-weight: 800; margin: 0 0 12px;">
+        {{ paymentError }}
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <button (click)="selectPaymentAndGenerateQR('CASH')"
+                [disabled]="isSubmittingOrder"
+                [style.opacity]="!isValidTableNumber ? '0.55' : '1'"
+                style="background: #fce1cd; color: #4a2111; border: none; border-radius: 18px; padding: 14px 20px; font-size: 1.05rem; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.4);">
+          💵 CASH PAYMENT
+        </button>
+
+        <button (click)="selectPaymentAndGenerateQR('CASHLESS')"
+                [disabled]="isSubmittingOrder"
+                [style.opacity]="!isValidTableNumber ? '0.55' : '1'"
+                style="background: #8c4324; color: #fce1cd; border: 2px solid #fce1cd; border-radius: 18px; padding: 14px 20px; font-size: 1.05rem; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.4);">
+          💳 PAY ONLINE (GCASH / CARDS)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="showOccupiedTableConfirmation"
+       style="position: fixed; inset: 0; z-index: 3100; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(26, 7, 5, 0.88);">
+    <div role="alertdialog"
+         aria-modal="true"
+         aria-labelledby="occupiedTableConfirmationTitle"
+         aria-describedby="occupiedTableConfirmationMessage"
+         style="width: min(420px, 100%); box-sizing: border-box; padding: 26px 22px 22px; border: 3px solid #fce1cd; border-radius: 22px; background: #4a2111; color: #fce1cd; text-align: center; box-shadow: 0 12px 28px rgba(0,0,0,0.65);">
+      <h2 id="occupiedTableConfirmationTitle"
+          style="margin: 0 0 12px; color: #ffffff; font-size: 1.15rem; font-weight: 900;">
+        TABLE #{{ pendingOccupiedTableNumber }} IS ALREADY OCCUPIED
+      </h2>
+      <p id="occupiedTableConfirmationMessage"
+         style="margin: 0 0 10px; font-size: 0.92rem; line-height: 1.5;">
+        This table is marked as occupied. Are you sure you want to continue?
+      </p>
+      <p *ngIf="pendingOccupiedTablePaymentMethod === 'CASHLESS'"
+         style="margin: 0 0 18px; color: #ffcda9; font-size: 0.82rem; font-weight: 700;">
+        Continuing will proceed to online payment.
+      </p>
+      <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 10px;">
+        <button type="button"
+                (click)="cancelOccupiedTableConfirmation()"
+                style="flex: 1; min-width: 140px; padding: 11px 14px; border: 2px solid #fce1cd; border-radius: 18px; background: #8c4324; color: #ffffff; font-weight: 900; cursor: pointer;">
+          CANCEL
+        </button>
+        <button type="button"
+                (click)="confirmOccupiedTable()"
+                style="flex: 1; min-width: 140px; padding: 11px 14px; border: none; border-radius: 18px; background: #fce1cd; color: #4a2111; font-weight: 900; cursor: pointer;">
+          CONTINUE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- GENERATED QR CODE MODAL (WITH SAVE QR)     -->
+  <!-- ========================================== -->
+  <div class="qr-modal-overlay" *ngIf="showQrModal" (click)="closeQrModal()"
+       style="position: fixed; inset: 0; background: rgba(26, 7, 5, 0.85); display: flex; align-items: center; justify-content: center; z-index: 2700;">
+    <div class="qr-modal-card" (click)="$event.stopPropagation()"
+         style="background: #4a2111; border: 3px solid #fce1cd; border-radius: 22px; padding: 28px; text-align: center; color: #fce1cd; max-width: 370px; width: 90%; box-shadow: 0 12px 28px rgba(0,0,0,0.65);">
+      
+      <div style="background: #8c4324; border: 2px solid #fce1cd; border-radius: 20px; padding: 8px 16px; font-weight: 900; font-size: 1.1rem; margin-bottom: 10px;">
+        SCAN AT CASHIER
+      </div>
+
+      <p style="font-size: 0.88rem; margin: 6px 0 4px;">
+        Order Type: <strong>{{ getOrderLocationLabel(qrModalTableNumber ?? tableNumber) }}</strong>
+      </p>
+
+      <p style="font-size: 0.88rem; margin: 0 0 12px;">
+        Payment Mode: <strong>{{ selectedPaymentMethod }}</strong>
+      </p>
+
+      <p *ngIf="qrExpiresAt !== null"
+         style="font-size: 0.82rem; font-weight: 800; color: #ffcda9; margin: 0 0 8px;">
+        QR expires in {{ getActiveQrCountdown() }}
+      </p>
+      
+      <img *ngIf="qrCodeDataUrl" [src]="qrCodeDataUrl" alt="Order QR Code" 
+           style="border-radius: 16px; border: 4px solid #fce1cd; margin: 8px 0;" />
+           
+      <div style="font-size: 1.25rem; font-weight: 900; letter-spacing: 1.5px; margin: 10px 0 16px;">
+        {{ generatedOrderCode || 'ORD-ABC123' }}
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: center; gap: 10px;">
+        <button type="button"
+                (click)="downloadQrCode()"
+                style="background: #8c4324; color: #ffffff; border: 2px solid #fce1cd; border-radius: 20px; padding: 10px 22px; font-weight: 900; font-size: 0.95rem; cursor: pointer;">
+          SAVE QR
+        </button>
+
+        <button type="button"
+                (click)="closeQrModal()" 
+                style="background: #fce1cd; color: #4a2111; border: none; border-radius: 20px; padding: 10px 28px; font-weight: 900; font-size: 0.95rem; cursor: pointer;">
+          DONE
+        </button>
+      </div>
+
+      <p *ngIf="qrSaveFeedback"
+         style="margin: 10px 0 0; font-size: 0.8rem; font-weight: 800; color: #86efac;">
+        {{ qrSaveFeedback }}
+      </p>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- CUSTOMER "VIEW ORDERS" MODAL               -->
+  <!-- ========================================== -->
+  <div *ngIf="showMyOrdersModal"
+       (click)="closeMyOrdersModal()"
+       style="position: fixed; inset: 0; background: rgba(20, 6, 4, 0.86); display: flex; align-items: center; justify-content: center; z-index: 2600; padding: 16px;">
+    
+    <div (click)="$event.stopPropagation()"
+         style="position: relative; overflow: visible; background: #5c1e15; border: 3px solid #fce1cd; border-radius: 22px; padding: 26px 22px 22px; width: min(520px, 100%); max-height: 85vh; display: flex; flex-direction: column; box-sizing: border-box; color: #fce1cd; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.75);">
+
+      <!-- CLOSE (X) BUTTON -->
+      <button type="button"
+              (click)="closeMyOrdersModal()"
+              aria-label="Close orders"
+              style="position: absolute; top: -16px; right: -16px; width: 42px; height: 42px; border-radius: 50%; background: #3a100b; border: 3px solid #fce1cd; color: #fce1cd; font-size: 1.15rem; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 30; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);">
+        ✕
+      </button>
+
+      <!-- HEADER PILL -->
+      <div style="background: #8c4324; border: 2px solid #fce1cd; border-radius: 18px; padding: 10px 18px; text-align: center; margin-bottom: 14px; flex-shrink: 0;">
+        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 900; letter-spacing: 1px; color: #ffffff;">
+          MY ORDERS
+        </h3>
+      </div>
+
+      <div *ngIf="paymentReturnMessage" role="status"
+           style="background: #3a100b; border: 1px solid #ce784a; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; color: #ffcda9; font-size: 0.82rem; font-weight: 800;">
+        {{ paymentReturnMessage }}
+      </div>
+
+      <!-- SCROLLABLE ORDER LIST -->
+      <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px;">
+        <div *ngIf="savedOrders.length === 0" style="text-align: center; padding: 28px 12px; color: #ffd9be; font-weight: 700;">
+          You haven't placed any orders yet.
+        </div>
+
+        <div *ngFor="let ord of savedOrders"
+             style="background: #3a100b; border: 2px solid #8c4324; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;">
+          
+          <!-- ORDER HEADER: CODE, TABLE, & LIVE STATUS -->
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <div style="font-weight: 900; font-size: 0.98rem; color: #ffffff; letter-spacing: 0.5px;">
+                {{ ord.orderCode }}
+              </div>
+              <div style="font-size: 0.78rem; color: #ffd9be; font-weight: 700;">
+                {{ getOrderLocationLabel(ord.tableNumber) }} • {{ ord.paymentMethod }}
+              </div>
+            </div>
+
+            <span *ngIf="shouldShowOrderStatus(ord)"
+                  [style.backgroundColor]="ord.status === 'COMPLETED' ? '#22c55e' : (ord.status === 'SERVED' ? '#3b82f6' : '#f26522')"
+                  style="color: #ffffff; font-size: 0.72rem; font-weight: 900; padding: 4px 12px; border-radius: 999px; letter-spacing: 0.5px;">
+              {{ getOrderStatusLabel(ord.status) }}
+            </span>
+          </div>
+          <div *ngIf="ord.paymentMethod === 'CASHLESS' && ord.paymentStatus !== 'PAID'"
+             style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: #ffcda9; font-size: 0.78rem; font-weight: 800;">
+            <span>{{ ord.paymentStatus === 'EXPIRED' || isQrExpired(ord) ? 'PAYMENT EXPIRED' : 'PAYMENT NOT CONFIRMED' }}</span>
+            <div style="display: flex; gap: 8px;">
+            <button *ngIf="ord.paymentStatus === 'PENDING' && !isQrExpired(ord)"
+                    type="button"
+                    [disabled]="isSubmittingOrder"
+                    (click)="continueHostedPayment(ord)"
+                    style="background: #fce1cd; color: #3a100b; border: none; border-radius: 999px; padding: 6px 12px; font-weight: 900; font-size: 0.72rem; cursor: pointer;">
+              PAY NOW
+            </button>
+            <button *ngIf="ord.paymentStatus === 'EXPIRED'"
+                    type="button"
+                    [disabled]="isSubmittingOrder"
+                    (click)="retryHostedPayment(ord)"
+                    style="background: #fce1cd; color: #3a100b; border: none; border-radius: 999px; padding: 6px 12px; font-weight: 900; font-size: 0.72rem; cursor: pointer;">
+              RETRY PAYMENT
+            </button>
+            <button type="button"
+                    [disabled]="isSubmittingOrder"
+                    (click)="checkHostedPaymentStatus(ord)"
+                    style="background: #8c4324; color: #ffffff; border: 1.5px solid #fce1cd; border-radius: 999px; padding: 6px 12px; font-weight: 900; font-size: 0.72rem; cursor: pointer;">
+              CHECK STATUS
+            </button>
+            </div>
+          </div>
+          <div *ngIf="isQrAvailable(ord)"
+               style="font-size: 0.72rem; color: #ffcda9; font-weight: 800;">
+            QR expires in {{ getQrCountdown(ord) }}
+          </div>
+
+          <!-- ORDERED ITEMS -->
+          <div style="border-top: 1px solid rgba(252, 225, 205, 0.18); border-bottom: 1px solid rgba(252, 225, 205, 0.18); padding: 8px 0; display: flex; flex-direction: column; gap: 5px;">
+            <div *ngFor="let item of ord.items"
+                 style="display: flex; justify-content: space-between; font-size: 0.82rem; color: #fce1cd;">
+              <span>{{ item.quantity }}× {{ item.name }} <small *ngIf="item.isReward">FREE REWARD</small></span>
+              <span style="font-weight: 800;">
+                <ng-container *ngIf="item.isReward; else savedOrderItemPrice">FREE • ₱0.00</ng-container>
+                <ng-template #savedOrderItemPrice>₱{{ (item.price * item.quantity) | number:'1.2-2' }}</ng-template>
+              </span>
+            </div>
+          </div>
+
+          <!-- FOOTER: TOTAL + VIEW QR & SAVE QR BUTTONS -->
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <div style="font-weight: 900; font-size: 0.92rem; color: #ff8c42;">
+              TOTAL: ₱{{ ord.totalAmount | number:'1.2-2' }}
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+              <ng-container *ngIf="isQrAvailable(ord); else unavailableOrderQr">
+                <button type="button"
+                        (click)="openSavedOrderQr(ord)"
+                        style="background: #fce1cd; color: #3a100b; border: none; border-radius: 999px; padding: 6px 14px; font-weight: 900; font-size: 0.76rem; cursor: pointer;">
+                  VIEW QR
+                </button>
+                <button type="button"
+                        (click)="downloadQrCode(ord.qrCodeDataUrl, ord.orderCode)"
+                        style="background: #8c4324; color: #ffffff; border: 1.5px solid #fce1cd; border-radius: 999px; padding: 6px 14px; font-weight: 900; font-size: 0.76rem; cursor: pointer;">
+                  SAVE QR
+                </button>
+              </ng-container>
+              <ng-template #unavailableOrderQr>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span style="color: #ffcda9; font-size: 0.76rem; font-weight: 900;">
+                    {{ isOrderCancelled(ord) ? 'ORDER CANCELLED' : (isOrderCompleted(ord) ? 'QR REMOVED' : (ord.paymentMethod === 'CASHLESS' && ord.paymentStatus !== 'PAID' ? 'NO PAID QR' : 'QR EXPIRED')) }}
+                  </span>
+                  <button *ngIf="isQrExpired(ord)"
+                          type="button"
+                          (click)="deleteExpiredOrder(ord)"
+                          style="background: #8c4324; color: #ffffff; border: 1.5px solid #fce1cd; border-radius: 999px; padding: 6px 12px; font-weight: 900; font-size: 0.72rem; cursor: pointer;">
+                    DELETE
+                  </button>
+                </div>
+              </ng-template>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

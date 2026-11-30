@@ -1,0 +1,138 @@
+<div class="dashboard-bg">
+  <div class="dashboard-content">
+
+<header class="admin-header">
+  <div class="header-banner-group">
+    <div class="menu-wrapper">
+      <button class="home-btn" (click)="goBack()" title="Back to System Audit">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="#f7eed8">
+          <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+        </svg>
+      </button>
+    </div>
+    <div class="welcome-banner title-banner">
+      <h1>ACCOUNT INFORMATION</h1>
+    </div>
+  </div>
+
+<div class="logo-wrapper">
+  <img src="/logo.png" alt="Mr Hungry Kitchen" />
+</div>
+</header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="audit-workspace">
+      <!-- LEFT SIDEBAR -->
+      <aside class="sidebar-panel">
+        <div class="sidebar-pill-header">ACCOUNT</div>
+        <button class="nav-pill-btn" [class.active]="currentFilter === 'ALL'" (click)="applyFilter('ALL')">ALL</button>
+        <button class="nav-pill-btn" [class.active]="currentFilter === 'ADMIN'" (click)="applyFilter('ADMIN')">ADMIN</button>
+        <button class="nav-pill-btn" [class.active]="currentFilter === 'STAFF'" (click)="applyFilter('STAFF')">STAFF</button>
+        <button class="nav-pill-btn" [class.active]="currentFilter === 'CUSTOMER'" (click)="applyFilter('CUSTOMER')">CUSTOMER</button>
+      </aside>
+
+<!-- RIGHT TABLE AREA -->
+      <section class="table-outer-panel">
+        <div class="table-inner-panel">
+          
+          <!-- TABLE HEADER (Stays at the top, outside the scroll) -->
+          <div class="table-grid">
+            <div class="grid-pill header-pill">EMAIL</div>
+            <div class="grid-pill header-pill">USERNAME</div>
+            <div class="grid-pill header-pill">STATUS</div>
+            <div class="grid-pill header-pill">ROLE</div>
+            <div class="empty-header-space"></div>
+          </div>
+
+          <div class="table-body">
+
+            <div class="audit-message" *ngIf="isLoading">Loading users...</div>
+            <div class="audit-message audit-error" *ngIf="!isLoading && loadError">{{ loadError }}</div>
+            <div class="audit-message" *ngIf="!isLoading && !loadError && filteredUsers.length === 0">
+              No users found for this filter.
+            </div>
+            
+            <div class="table-grid data-row" *ngFor="let user of filteredUsers">
+              <div class="grid-pill data-pill">{{ user.email }}</div>
+              <div class="grid-pill data-pill">{{ user.username }}</div>
+              <div class="grid-pill data-pill status-pill">
+                <span aria-hidden="true"
+                      [style.backgroundColor]="(user.status | uppercase) === 'ACTIVE' ? '#22c55e' : '#ef4444'"
+                      [style.boxShadow]="(user.status | uppercase) === 'ACTIVE' ? '0 0 6px #22c55e' : '0 0 6px #ef4444'"
+                      class="status-indicator"></span>
+                <span>{{ user.status }}</span>
+              </div>
+              <div class="grid-pill data-pill">{{ user.role }}</div>
+
+              <!-- ACTION CIRCLES -->
+              <div class="action-cell">
+                <button class="circle-btn edit-circle" (click)="openEditModal(user)" title="Edit User">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="#faebd3">
+                    <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+                  </svg>
+                </button>
+                <button class="circle-btn delete-circle" (click)="deleteUser(user.id, user.username)" title="Delete Account">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="#faebd3">
+                    <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+          </div> <!-- CLOSE SCROLLABLE WRAPPER -->
+          
+        </div>
+      </section>
+    </main>
+  </div>
+
+<!-- EDIT USER MODAL OVERLAY -->
+  <div class="modal-overlay" *ngIf="isEditModalOpen" (click)="closeEditModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <button type="button" class="account-modal-close-btn" (click)="closeEditModal()"
+              aria-label="Close user information">✕</button>
+
+      <!-- TITLE BANNER -->
+      <div class="modal-title-pill">USER INFORMATION</div>
+
+      <!-- FORM GRID -->
+      <div class="modal-form-grid">
+        <div class="form-label-pill">USERNAME</div>
+        <input type="text" class="form-input-pill" [(ngModel)]="editingUser.username" />
+
+        <div class="form-label-pill">EMAIL</div>
+        <input type="email" class="form-input-pill" [(ngModel)]="editingUser.email" />
+
+        <div class="form-label-pill">PASSWORD</div>
+        <input type="password" class="form-input-pill" placeholder="••••••••" [(ngModel)]="editingUser.password" />
+
+        <div class="form-label-pill">STATUS</div>
+        <div class="form-input-pill clickable-pill" (click)="toggleStatus()">{{ editingUser.status }}</div>
+      </div>
+
+<!-- ROLE BUTTON & SAVE CHECKMARK ROW -->
+<div class="role-action-row">
+  <!-- This will now display the selected role, or 'SET ROLE' if none is selected -->
+  <button class="set-role-btn" (click)="toggleRolePanel()">
+    {{ editingUser.role || 'SET ROLE' }}
+  </button>
+  
+  <button class="save-check-btn" (click)="saveUserChanges()" title="Save Changes">
+    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#faebd3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+  </button>
+
+<!-- ROLE SELECTION DROPDOWN OVERLAY -->
+<div class="role-popout-panel" *ngIf="isRolePanelOpen">
+  <button class="role-option" (click)="selectRole('ADMIN')">ADMIN</button>
+  
+  <!-- Change 'STAFF' to 'CASHIER' inside the parentheses -->
+  <button class="role-option" (click)="selectRole('CASHIER')">CASHIER</button>
+  
+  <button class="role-option" (click)="selectRole('CUSTOMER')">CUSTOMER</button>
+</div>
+      </div>
+    </div>
+  </div>
+</div>

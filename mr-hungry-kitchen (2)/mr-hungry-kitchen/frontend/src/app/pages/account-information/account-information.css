@@ -1,0 +1,542 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap');
+
+/* -------------------------------------------
+   BASE LAYOUT & BACKGROUND
+-------------------------------------------- */
+.dashboard-bg {
+  min-height: 100vh;
+  width: 100%;
+  background: url('/bg(accounts)admin.jpg') no-repeat center center fixed;
+  background-color: #8c5230;
+  background-size: cover;
+  font-family: 'Fredoka', sans-serif;
+  padding: 30px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-content {
+  max-width: 1100px;
+  margin: 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+/* -------------------------------------------
+   HEADER SETUP (WITH FIXED LOGO WRAPPER)
+-------------------------------------------- */
+.admin-header { 
+  display: flex; 
+  align-items: center; 
+  position: relative; 
+  margin-bottom: 25px; 
+  width: 100%; 
+  padding-right: 60px; 
+  box-sizing: border-box; 
+}
+
+.header-banner-group { 
+  display: flex; 
+  align-items: center; 
+  background-color: #3b170c; 
+  border-radius: 20px; 
+  padding: 10px 15px 10px 10px; 
+  width: 100%; 
+  box-shadow: 0px 8px 15px rgba(0,0,0,0.5); 
+}
+
+.menu-wrapper { 
+  position: relative; 
+  display: inline-block; 
+}
+
+.home-btn { 
+  background-color: #7b3316; 
+  border: 2px solid #7b3316; 
+  border-radius: 14px; 
+  width: 55px; 
+  height: 55px; 
+  display: flex; 
+  justify-content: center; 
+  align-items: center; 
+  cursor: pointer; 
+  box-shadow: 0px 4px 8px rgba(0,0,0,0.4); 
+  transition: transform 0.1s ease-in-out;
+}
+
+.home-btn:active { 
+  transform: scale(0.95); 
+}
+
+.welcome-banner { 
+  flex-grow: 1; 
+  background-color: #a4482b; 
+  border: 2px solid #faebd3; 
+  border-radius: 16px; 
+  margin-left: 15px; 
+  height: 55px; 
+  display: flex; 
+  align-items: center; 
+  padding-left: 25px; 
+  box-shadow: inset 0px 2px 4px rgba(0,0,0,0.2); 
+}
+
+.welcome-banner h1 { 
+  margin: 0; 
+  color: #f7eed8; 
+  font-size: 1.6rem; 
+  letter-spacing: 1.5px; 
+  text-transform: uppercase;
+}
+
+.logo-wrapper { 
+  position: absolute; 
+  right: 0; 
+  top: -15px; 
+  width: 120px; 
+  height: 120px; 
+  background-color: #faebd3; 
+  border: 4px solid #3b170c; 
+  border-radius: 50%; 
+  display: flex; 
+  justify-content: center; 
+  align-items: center; 
+  z-index: 3; 
+  box-shadow: -4px 6px 12px rgba(0,0,0,0.5); 
+  overflow: hidden; 
+}
+
+.logo-wrapper img { 
+  width: 88%; 
+  height: auto; 
+  object-fit: contain;
+}
+
+/* -------------------------------------------
+   WORKSPACE & SIDEBAR
+-------------------------------------------- */
+.audit-workspace { 
+  display: flex; 
+  gap: 20px; 
+  width: 100%; 
+  flex-grow: 1; 
+}
+
+.sidebar-panel { 
+  background-color: #3b170c; 
+  border-radius: 20px; 
+  padding: 16px; 
+  width: 220px; 
+  box-shadow: 0px 10px 20px rgba(0, 0, 0, 0.6); 
+  display: flex; 
+  flex-direction: column; 
+  gap: 14px; 
+  box-sizing: border-box; 
+  
+  /* Add scrolling */
+  max-height: 450px;
+  overflow-y: auto;
+}
+
+.sidebar-pill-header { 
+  background-color: #faebd3; 
+  color: #3b170c; 
+  font-size: 1.15rem; 
+  font-weight: 700; 
+  text-align: center; 
+  letter-spacing: 1px; 
+  padding: 12px; 
+  border-radius: 20px; 
+  box-shadow: 0px 4px 6px rgba(0,0,0,0.3); 
+}
+
+.nav-pill-btn { 
+  background-color: #a4482b; 
+  border: none; 
+  border-radius: 16px; 
+  color: #f7eed8; 
+  font-size: 1.15rem; 
+  font-weight: 700; 
+  padding: 18px 20px; 
+  cursor: pointer; 
+  letter-spacing: 1px; 
+  box-shadow: 0px 5px 8px rgba(0,0,0,0.4); 
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.nav-pill-btn.active { 
+  background-color: #b55030; 
+  box-shadow: inset 0px 3px 6px rgba(0,0,0,0.3); 
+}
+
+/* -------------------------------------------
+   TABLE SETUP
+-------------------------------------------- */
+.table-outer-panel { 
+  background-color: #3b170c; 
+  border-radius: 20px; 
+  padding: 16px; 
+  box-shadow: 0px 10px 20px rgba(0,0,0,0.6); 
+  flex-grow: 1; 
+  box-sizing: border-box; 
+  display: flex; 
+}
+
+.table-inner-panel { 
+  background-color: #8f3d23; 
+  border-radius: 16px; 
+  width: 100%; 
+  padding: 20px; 
+  display: flex; 
+  flex-direction: column; 
+}
+
+.table-grid {
+  display: grid;
+  grid-template-columns: 2.2fr 1fr 1fr 1fr 85px; 
+  gap: 15px;
+  margin-bottom: 15px;
+  align-items: center;
+}
+
+.empty-header-space { width: 100%; }
+
+.grid-pill {
+  border-radius: 20px;
+  padding: 14px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  font-weight: 700;
+  box-shadow: 0px 5px 8px rgba(0,0,0,0.3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.header-pill { background-color: #faebd3; color: #3b170c; }
+.data-pill { background-color: #3b170c; color: #f7eed8; }
+.status-pill { gap: 7px; }
+.status-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.action-cell { display: flex; justify-content: space-between; gap: 8px; }
+
+.circle-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #5a2211; 
+  border: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  box-shadow: 0px 4px 6px rgba(0,0,0,0.4);
+}
+
+.circle-btn:active { transform: translateY(2px); box-shadow: 0px 2px 4px rgba(0,0,0,0.4); }
+
+/* Container holding the user account rows */
+.table-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  
+  /* Restrict height and enable scrolling */
+  max-height: 450px; /* Adjust this value so it fits well on your screen */
+  overflow-y: auto;
+  padding-right: 10px; /* Adds space so the scrollbar doesn't overlap the buttons */
+}
+
+/* Ensure individual rows don't squish when the list gets full */
+.data-row {
+  flex-shrink: 0;
+}
+
+/* Custom Scrollbar Styling to match your theme */
+.table-body::-webkit-scrollbar { 
+  width: 8px; 
+}
+.table-body::-webkit-scrollbar-track { 
+  background: rgba(0,0,0,0.2); 
+  border-radius: 10px; 
+  margin: 5px 0; /* Keeps track slightly away from the edges */
+}
+.table-body::-webkit-scrollbar-thumb { 
+  background: #a4482b; /* Matches your rust-red buttons */
+  border-radius: 10px; 
+}
+
+/* -------------------------------------------
+   USER INFORMATION EDIT MODAL
+-------------------------------------------- */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.55);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-card {
+  background-color: #532314; 
+  border: 3px solid #3b170c;
+  border-radius: 24px;
+  width: 520px;
+  padding: 30px;
+  box-shadow: 0px 15px 35px rgba(0, 0, 0, 0.7);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow: visible; /* Allows dropdown to extend past card boundary */
+}
+
+.account-modal-close-btn {
+  position: absolute;
+  top: -15px;
+  right: -15px;
+  z-index: 20;
+  width: 40px;
+  height: 40px;
+  border: 3px solid #faebd3;
+  border-radius: 50%;
+  background: #3b170c;
+  color: #faebd3;
+  font-size: 1.1rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+  transition: transform 0.12s ease;
+}
+
+.account-modal-close-btn:hover { transform: scale(1.08); }
+.account-modal-close-btn:active { transform: scale(0.95); }
+
+.modal-title-pill {
+  background-color: transparent;
+  color: #f7eed8;
+  font-size: 1.4rem;
+  font-weight: 700;
+  text-align: center;
+  border: 2px solid #faebd3;
+  padding: 10px;
+  border-radius: 30px;
+  letter-spacing: 1px;
+}
+
+.modal-form-grid {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 16px;
+  align-items: center;
+}
+
+.form-label-pill {
+  background-color: #faebd3;
+  color: #3b170c;
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 12px 15px;
+  border-radius: 25px;
+  text-align: center;
+  box-shadow: 0px 4px 8px rgba(0,0,0,0.3);
+  letter-spacing: 0.5px;
+}
+
+.form-input-pill {
+  background-color: #3b170c;
+  color: #f7eed8;
+  border: 1px solid #4a1d0e;
+  padding: 12px 20px;
+  border-radius: 25px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  box-shadow: inset 0px 3px 6px rgba(0,0,0,0.5);
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.form-input-pill::placeholder {
+  color: #a38a75;
+}
+
+/* Password Input Bullet Fix & Browser Autofill Color Fix */
+input[type="password"].form-input-pill {
+  font-family: system-ui, -apple-system, sans-serif !important;
+  letter-spacing: 2px;
+}
+
+input.form-input-pill:-webkit-autofill,
+input.form-input-pill:-webkit-autofill:hover, 
+input.form-input-pill:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f7eed8 !important;
+  -webkit-box-shadow: 0 0 0px 1000px #3b170c inset !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+.clickable-pill {
+  cursor: pointer;
+  user-select: none;
+}
+
+/* -------------------------------------------
+   ROLE ACTION ROW & CHECKMARK BUTTON
+-------------------------------------------- */
+.role-action-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  margin-top: 5px;
+}
+
+.set-role-btn {
+  background-color: #faebd3;
+  color: #3b170c;
+  border: none;
+  border-radius: 25px;
+  padding: 14px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  flex-grow: 1;
+  cursor: pointer;
+  box-shadow: 0px 5px 8px rgba(0,0,0,0.3);
+  letter-spacing: 1px;
+  transition: transform 0.1s;
+}
+
+.set-role-btn:active {
+  transform: translateY(2px);
+}
+
+.save-check-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background-color: #3b170c;
+  border: 2px solid #5a2211;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  box-shadow: 0px 4px 8px rgba(0,0,0,0.4);
+  margin-left: 15px;
+  flex-shrink: 0;
+}
+
+.save-check-btn:active {
+  transform: scale(0.95);
+}
+
+.role-popout-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  width: calc(100% - 67px);
+  background-color: #3b170c;
+  border: 3px solid #5a2211;
+  border-radius: 20px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0px 12px 25px rgba(0,0,0,0.8);
+  z-index: 1010;
+  box-sizing: border-box;
+
+  /* Add scrolling */
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.role-option {
+  background-color: #faebd3;
+  color: #3b170c;
+  border: none;
+  border-radius: 25px;
+  padding: 12px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0px 4px 6px rgba(0,0,0,0.3);
+  letter-spacing: 1px;
+  transition: background-color 0.15s, transform 0.1s;
+  
+  /* Prevent buttons from squishing */
+  flex-shrink: 0;
+}
+
+/* Scrollbar styling for the dropdown */
+.role-popout-panel::-webkit-scrollbar { width: 8px; }
+.role-popout-panel::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 10px; margin: 5px 0; }
+.role-popout-panel::-webkit-scrollbar-thumb { background: #faebd3; border-radius: 10px; }
+
+@media (max-width: 991.98px) {
+  .dashboard-bg { padding: 20px 16px; }
+  .admin-header { padding-right: 0; }
+  .header-banner-group { padding-right: 88px; }
+  .logo-wrapper { width: 88px; height: 88px; top: -8px; right: 8px; }
+  .audit-workspace { flex-direction: column; }
+  .sidebar-panel { width: 100%; max-height: none; }
+  .table-outer-panel { width: 100%; }
+}
+
+@media (max-width: 767.98px) {
+  .dashboard-bg { padding: 16px 12px; }
+  .admin-header { flex-direction: row; align-items: stretch; }
+  .header-banner-group { flex-wrap: nowrap; gap: 8px; padding: 8px 80px 8px 8px; }
+  .home-btn { flex: 0 0 48px; width: 48px; height: 48px; }
+  .welcome-banner { flex: 1 1 0; min-width: 0; margin-left: 0; width: auto; min-height: 48px; height: 48px; padding: 8px 10px; overflow: hidden; }
+  .welcome-banner h1 { overflow: hidden; font-size: clamp(0.72rem, 3.8vw, 1rem); letter-spacing: 0.3px; text-overflow: ellipsis; white-space: nowrap; }
+  .logo-wrapper { position: absolute; top: 50%; right: 8px; width: 72px; height: 72px; margin: 0; transform: translateY(-50%); }
+  .sidebar-panel { max-height: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  @media (max-width: 479.98px) {
+    .logo-wrapper { width: 64px; height: 64px; }
+  }
+  .sidebar-pill-header { grid-column: 1 / -1; }
+  .nav-pill-btn { width: 100%; }
+  .table-outer-panel, .table-inner-panel { padding: 10px; }
+  .table-inner-panel { overflow-x: hidden; }
+  .table-grid { min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .grid-pill { min-width: 0; font-size: 0.78rem; padding: 10px 6px; }
+  .action-cell { grid-column: 1 / -1; justify-content: center; }
+  .table-body { max-height: none; overflow: visible; padding-right: 0; }
+  .modal-card { width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow-y: auto; padding: 20px 16px; }
+  .account-modal-close-btn { top: 8px; right: 8px; }
+  .modal-form-grid { grid-template-columns: 1fr; }
+  .role-popout-panel { width: 100%; }
+}
+.audit-message {
+  color: #f7eed8;
+  font-weight: 700;
+  text-align: center;
+  padding: 18px 12px;
+}
+
+.audit-error {
+  color: #ffb4a8;
+}

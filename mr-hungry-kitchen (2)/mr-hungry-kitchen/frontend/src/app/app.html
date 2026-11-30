@@ -1,0 +1,115 @@
+<!-- LOGIN & REGISTER LANDING PAGE -->
+<div *ngIf="!isLoggedIn && !isGuestMode">
+  <section *ngIf="!hasStarted" class="welcome-screen">
+    <img class="welcome-logo" src="/logo.png" alt="Mr. Hungry Kitchen" />
+    <div class="welcome-slogan">Satisfy Every Craving!</div>
+    <button type="button" class="start-btn" (click)="startApp()">START</button>
+  </section>
+
+  <div *ngIf="hasStarted" class="main-container">
+    <div class="content-wrapper">
+    
+    <!-- LEFT SIDE: FORM SECTION -->
+    <div class="form-section">
+      <div class="form-box">
+        
+        <div class="tab-header">
+          <button type="button" [class.active]="isLogin" [disabled]="isSubmitting" (click)="switchTab(true)">LOG IN</button>
+          <button type="button" [class.active]="!isLogin" [disabled]="isSubmitting" (click)="switchTab(false)">REGISTER</button>
+        </div>
+
+        <div class="tab-content">
+          <p *ngIf="errorMessage" class="error-banner" role="alert" aria-live="assertive">{{ errorMessage }}</p>
+          <p *ngIf="isSubmitting" class="form-status" role="status" aria-live="polite">
+            {{ isLogin ? 'Signing in...' : 'Creating your account...' }}
+          </p>
+
+          <!-- LOGIN FORM -->
+          <form *ngIf="isLogin" [formGroup]="loginForm" (ngSubmit)="onLogin()" class="form-fields">
+            <label>E-mail</label>
+            <input type="email" formControlName="email" placeholder="enter email" />
+
+            <label for="loginPassword">Password</label>
+            <div class="password-input-wrapper">
+              <input id="loginPassword"
+                     [type]="showLoginPassword ? 'text' : 'password'"
+                     formControlName="password"
+                     placeholder="enter password" />
+              <button type="button"
+                      class="password-toggle"
+                      [attr.aria-label]="showLoginPassword ? 'Hide password' : 'Show password'"
+                      [attr.aria-pressed]="showLoginPassword"
+                      (click)="showLoginPassword = !showLoginPassword">
+                {{ showLoginPassword ? 'HIDE' : 'SHOW' }}
+              </button>
+            </div>
+
+            <div class="btn-container">
+              <button type="submit" class="action-btn" [disabled]="isSubmitting">
+                {{ isSubmitting ? 'SIGNING IN...' : 'LOG IN' }}
+              </button>
+            </div>
+          </form>
+
+          <!-- REGISTER FORM -->
+          <form *ngIf="!isLogin" [formGroup]="registerForm" (ngSubmit)="onRegister()" class="form-fields">
+            <label>E-mail</label>
+            <input type="email" formControlName="email" placeholder="enter email" />
+            
+            <label>Username</label>
+            <input type="text" formControlName="username" placeholder="enter username" />
+            
+            <label>Contact Number</label>
+            <input type="text" formControlName="contact" placeholder="enter contact number" />
+            
+            <label for="registerPassword">Password</label>
+            <div class="password-input-wrapper">
+              <input id="registerPassword"
+                     [type]="showRegisterPassword ? 'text' : 'password'"
+                     formControlName="password"
+                     placeholder="enter password" />
+              <button type="button"
+                      class="password-toggle"
+                      [attr.aria-label]="showRegisterPassword ? 'Hide password' : 'Show password'"
+                      [attr.aria-pressed]="showRegisterPassword"
+                      (click)="showRegisterPassword = !showRegisterPassword">
+                {{ showRegisterPassword ? 'HIDE' : 'SHOW' }}
+              </button>
+            </div>
+
+            <div class="btn-container">
+              <button type="submit" class="action-btn" [disabled]="isSubmitting">
+                {{ isSubmitting ? 'REGISTERING...' : 'REGISTER' }}
+              </button>
+            </div>
+          </form>
+
+        </div>
+
+        <div class="guest-entry">
+          <p>Just browsing? You can explore the menu without an account.</p>
+          <button type="button" class="guest-btn" [disabled]="isSubmitting" (click)="enterGuestMode()">BROWSE MENU AS GUEST</button>
+        </div>
+
+        </div>
+      </div>
+
+    <!-- RIGHT SIDE: BRAND SECTION -->
+    <div class="brand-section">
+      <div class="logo-wrapper">
+        <img src="/logo.png" alt="Mr. Hungry Kitchen Logo" class="brand-logo" />
+      </div>
+      
+      <div class="slogan-banner">
+        <span>Satisfy Every Craving!</span>
+      </div>
+    </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ROUTER VIEW FOR DASHBOARDS -->
+<div *ngIf="isLoggedIn || isGuestMode">
+  <router-outlet></router-outlet>
+</div>

@@ -1,0 +1,47 @@
+/* Global base styles */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  width: 100%;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: 'Arial', sans-serif;
+  background-color: #4a2111;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+button, input, select, textarea {
+  font: inherit;
+}
+
+/* Prevent iOS zoom on form controls */
+@media (max-width: 768px) {
+  input, select, textarea {
+    font-size: 16px;
+  }
+}
+
+/* Shared mobile utility fixes */
+.table-body,
+.orders-scroll-list,
+.category-list,
+.table-outer-panel,
+.table-inner-panel {
+  min-width: 0;
+}
+
+[style*="overflow-x: auto"] {
+  -webkit-overflow-scrolling: touch;
+}

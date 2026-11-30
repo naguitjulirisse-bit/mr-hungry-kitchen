@@ -1,0 +1,420 @@
+<div class="dashboard-bg">
+  <div class="dashboard-content">
+
+    <!-- TOP HEADER -->
+    <header class="admin-header">
+      <div class="header-banner-group">
+        <div class="menu-wrapper">
+          <button type="button"
+                  class="menu-btn home-btn"
+                  (click)="togglePanelMenu()"
+                  [attr.aria-expanded]="isPanelMenuOpen"
+                  aria-haspopup="true"
+                  title="Navigation Menu">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round">
+              <line x1="8" y1="6" x2="20" y2="6"></line>
+              <line x1="8" y1="12" x2="20" y2="12"></line>
+              <line x1="8" y1="18" x2="20" y2="18"></line>
+              <circle cx="4" cy="6" r="1.5" fill="white"></circle>
+              <circle cx="4" cy="12" r="1.5" fill="white"></circle>
+              <circle cx="4" cy="18" r="1.5" fill="white"></circle>
+            </svg>
+          </button>
+          <div class="nav-dropdown-card" *ngIf="isPanelMenuOpen">
+            <button type="button" class="nav-pill-btn" (click)="goToOrders()">ORDERS</button>
+            <button type="button" class="nav-pill-btn" (click)="goToAdminDashboard()">ADMIN DASHBOARD</button>
+            <button type="button" class="nav-pill-btn" (click)="goToSystemAudit()">SYSTEM AUDIT</button>
+            <button type="button" class="nav-pill-btn" (click)="logout()">LOG OUT</button>
+          </div>
+        </div>
+
+        <div class="title-banner">
+          <h1>ORDER MENU MANAGEMENT</h1>
+        </div>
+      </div>
+
+      <div class="logo-wrapper">
+        <img src="/logo.png" alt="Mr Hungry Kitchen" onerror="this.style.display='none'"/>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="management-workspace">
+      
+      <!-- LEFT SIDEBAR -->
+      <aside class="sidebar-panel category-sidebar">
+        <div class="category-header-pill">CATEGORIES</div>
+        
+        <div class="category-list">
+          <div class="category-row" *ngFor="let cat of categories">
+            <button class="category-btn" 
+                    [class.active]="activeCategory === cat" 
+                    (click)="setCategory(cat)">
+              {{ cat }}
+            </button>
+            
+            <button *ngIf="cat !== 'ALL'" type="button" class="edit-cat-btn"
+                    (click)="openCategoryEditor(cat, $event)" [attr.aria-label]="'Edit ' + cat + ' category'"
+                    title="Edit Category">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#faebd3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MENU TABLE PANEL -->
+      <section class="menu-table-panel">
+        <div class="table-header-row">
+          <div class="header-pill item-col">ITEM</div>
+          <div class="header-pill">STATUS</div>
+          <div class="header-pill">PRICE</div>
+          <div class="icon-spacer"></div>
+        </div>
+
+        <div class="table-body">
+          <div class="data-row" *ngFor="let item of filteredItems">
+            <!-- CLICKABLE ITEM PILL (OPENS VIEW & EDIT MODAL) -->
+            <div class="data-pill item-name clickable-item"
+                 (click)="openItemDetails(item)"
+                 title="Click to view info & edit item">
+              {{ item.name }}
+              <span *ngIf="item.isTopPick" title="Top Pick" style="margin-left: 8px; color: #facc15;">★</span>
+              <span *ngIf="item.isPointsEligible" class="loyalty-tag">POINTS ELIGIBLE</span>
+              <span *ngIf="item.pointsCost" class="loyalty-tag reward-tag">{{ item.pointsCost | number:'1.0-2' }} PT REWARD</span>
+              <span *ngIf="activeCategory === 'ALL'" style="margin-left: 8px; font-size: 0.72rem; background: #3b170c; color: #faebd3; padding: 2px 8px; border-radius: 10px;">
+                {{ item.category }}
+              </span>
+            </div>
+
+            <!-- CLICKABLE STATUS PILL (TOGGLES AVAILABLE / UNAVAILABLE) -->
+            <button type="button"
+                    class="data-pill center-text"
+                    (click)="toggleItemStatus(item)"
+                    [style.backgroundColor]="item.status === 'AVAILABLE' ? '' : '#3a100b'"
+                    [style.color]="item.status === 'AVAILABLE' ? '' : '#fca5a5'"
+                    style="border: none; cursor: pointer; font-family: inherit; font-weight: inherit;"
+                    title="Click to toggle Available / Unavailable">
+              {{ item.status }}
+            </button>
+
+            <div class="data-pill center-text">{{ item.price | number:'1.2-2' }}</div>
+            <button class="delete-btn" (click)="deleteItem(item.id)">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="white">
+                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+              </svg>
+            </button>
+          </div>
+          
+          <div *ngIf="filteredItems.length === 0" class="empty-state">
+            No items in this category yet.
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- BOTTOM FLOATING CONTROLS -->
+    <div class="bottom-controls">
+      <button class="add-btn" (click)="addNewItem()" title="Add New Item">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="white">
+          <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+        </svg>
+      </button>
+
+      <button class="save-btn" (click)="saveChanges()">
+        SAVE CHANGES
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- ADD NEW ITEM / CATEGORY / TOP PICKS / DEALS MODAL OVERLAY -->
+  <!-- ========================================================= -->
+  <div class="modal-overlay" *ngIf="isAddModalOpen" (click)="closeModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()" style="position: relative;">
+      <button type="button" class="edit-close-btn" (click)="closeModal()"
+              aria-label="Close add menu item window">✕</button>
+
+      <!-- TOP TABS -->
+      <div class="modal-tabs" style="flex-wrap: wrap; gap: 10px;">
+        <button class="tab-btn" 
+                [class.active]="activeTab === 'ITEM'" 
+                (click)="switchTab('ITEM')">ADD NEW ITEM</button>
+        <button class="tab-btn" 
+                [class.active]="activeTab === 'CATEGORY'" 
+                (click)="switchTab('CATEGORY')">ADD NEW CATEGORY</button>
+        <button class="tab-btn" 
+                [class.active]="activeTab === 'TOP_PICKS'" 
+                (click)="switchTab('TOP_PICKS')">ADD TOP PICKS</button>
+        <button class="tab-btn" 
+                [class.active]="activeTab === 'DEALS'" 
+                (click)="switchTab('DEALS')">ADD NEW DEALS</button>
+      </div>
+
+      <!-- TAB 1: ADD NEW ITEM -->
+      <div class="tab-content" *ngIf="activeTab === 'ITEM'">
+        <label class="image-upload-box">
+          <input type="file" style="display: none;" (change)="onImageUpload($event)" accept="image/*">
+          
+          <svg *ngIf="!newItemImage" viewBox="0 0 24 24" width="45" height="45" fill="none" stroke="#faebd3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="16"></line>
+            <line x1="8" y1="12" x2="16" y2="12"></line>
+          </svg>
+
+          <img *ngIf="newItemImage" [src]="newItemImage" alt="Preview" style="max-width: 100%; max-height: 100%; border-radius: 15px; object-fit: cover;">
+        </label>
+
+        <div class="form-grid">
+          <div class="form-label-pill">ITEM NAME</div>
+          <input type="text" class="form-input-white" [(ngModel)]="newItemName" />
+
+          <div class="form-label-pill">SET PRICE</div>
+          <input type="number" class="form-input-white" [(ngModel)]="newItemPrice" />
+
+          <div class="form-label-pill">POINTS ELIGIBLE</div>
+          <label class="form-input-white">
+            <input type="checkbox" [(ngModel)]="newItemIsPointsEligible" />
+            Qualifies for points in specific-item mode
+          </label>
+
+          <div class="form-label-pill">REWARD POINT COST</div>
+          <input type="number" class="form-input-white" min="0" max="100000" step="0.01" [(ngModel)]="newItemPointsCost" />
+
+          <div class="form-label-pill">CATEGORY</div>
+          <div class="form-input-white clickable-input" (click)="toggleCategoryDropdown()">
+            {{ newItemCategory || 'SELECT CATEGORY' }}
+            
+            <div class="category-popout" *ngIf="isCategoryDropdownOpen">
+              <button class="category-option" *ngFor="let cat of assignableCategories" (click)="selectCategory(cat, $event)">
+                {{ cat }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="add-action-btn" (click)="confirmAddItem()">ADD</button>
+        </div>
+      </div>
+
+      <!-- TAB 2: ADD NEW CATEGORY -->
+      <div class="tab-content" *ngIf="activeTab === 'CATEGORY'">
+        <div class="form-grid category-grid">
+          <div class="form-label-pill">CATEGORY NAME</div>
+          <input type="text" class="form-input-white long-input" [(ngModel)]="newCategoryName" />
+        </div>
+
+        <div class="modal-footer">
+          <button class="add-action-btn" (click)="confirmAddCategory()">ADD</button>
+        </div>
+      </div>
+
+      <!-- TAB 3: ADD TOP PICKS -->
+      <div class="tab-content" *ngIf="activeTab === 'TOP_PICKS'" style="display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%;">
+        
+        <div style="display: flex; align-items: center; gap: 12px; width: 92%; max-width: 560px;">
+          <div style="background-color: #4a2111; border-radius: 25px; padding: 8px 16px; flex-grow: 1; display: flex; align-items: center; box-shadow: inset 0 3px 6px rgba(0,0,0,0.45);">
+            <input type="text" 
+                   [(ngModel)]="topPicksSearchQuery" 
+                   placeholder="Search menu item..." 
+                   style="width: 100%; background: #ffffff; border: none; border-radius: 18px; padding: 7px 16px; font-weight: bold; color: #4a2111; outline: none; font-size: 0.95rem;" />
+          </div>
+
+          <div style="width: 44px; height: 44px; border-radius: 50%; background-color: #000000; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 8px rgba(0,0,0,0.4);">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#8c4324" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+        </div>
+
+        <div style="background-color: #4a2111; border-radius: 20px; padding: 16px; width: 92%; max-width: 560px; max-height: 290px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; box-shadow: inset 0 4px 10px rgba(0,0,0,0.5);">
+          <div *ngIf="filteredTopPickItems.length === 0" style="color: #fce1cd; text-align: center; padding: 24px 0; font-weight: bold;">
+            No matching items found.
+          </div>
+
+          <button *ngFor="let item of filteredTopPickItems"
+                  (click)="openTopPickPreview(item)"
+                  style="background-color: #a44f32; color: #fce1cd; border: none; border-radius: 14px; padding: 10px 18px; font-weight: 900; font-size: 0.85rem; letter-spacing: 0.5px; cursor: pointer; display: flex; align-items: center; justify-content: center; position: relative; box-shadow: 0 3px 6px rgba(0,0,0,0.35);">
+            <span>{{ item.name }}</span>
+            <span *ngIf="item.isTopPick" style="position: absolute; right: 16px; color: #facc15; font-size: 1.1rem;">★</span>
+          </button>
+        </div>
+
+        <!-- POP-UP ITEM PREVIEW CARD -->
+        <div *ngIf="selectedTopPickItem" 
+             (click)="closeTopPickPreview()"
+             style="position: absolute; inset: 0; background-color: rgba(34, 12, 5, 0.65); border-radius: 24px; display: flex; align-items: center; justify-content: center; z-index: 30;">
+          
+          <div (click)="$event.stopPropagation()"
+               style="background-color: #9e472a; border-radius: 22px; padding: 22px 26px; width: 85%; max-width: 390px; display: flex; flex-direction: column; align-items: center; gap: 14px; box-shadow: 0 12px 28px rgba(0,0,0,0.65); position: relative;">
+            
+            <div style="background-color: #4a2111; border-radius: 18px; padding: 14px; width: 100%; box-sizing: border-box;">
+              <div style="background-color: #ffffff; border-radius: 14px; height: 155px; width: 100%; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+                <img *ngIf="selectedTopPickItem.image" [src]="selectedTopPickItem.image" [alt]="selectedTopPickItem.name" style="width: 100%; height: 100%; object-fit: cover;" />
+                <span *ngIf="!selectedTopPickItem.image" style="color: #4a2111; font-weight: 900; font-size: 1rem; padding: 12px; text-align: center;">
+                  {{ selectedTopPickItem.name }}
+                </span>
+              </div>
+            </div>
+
+            <div style="color: #fce1cd; font-weight: 900; font-size: 0.95rem; letter-spacing: 0.5px; text-align: center; width: 100%;">
+              {{ selectedTopPickItem.name }} ............... {{ selectedTopPickItem.price }}
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%;">
+              <div style="background-color: #4a2111; border-radius: 25px; padding: 6px; flex-grow: 1; display: flex; justify-content: center;">
+                <button (click)="toggleTopPickStatus(selectedTopPickItem)"
+                        style="background-color: #7d3a1f; color: #fce1cd; border: none; border-radius: 20px; padding: 10px 22px; font-weight: 900; font-size: 0.9rem; letter-spacing: 0.5px; cursor: pointer; width: 100%;">
+                  {{ selectedTopPickItem.isTopPick ? 'REMOVE TO TOP PICKS' : 'ADD TO TOP PICKS' }}
+                </button>
+              </div>
+
+              <svg *ngIf="selectedTopPickItem.isTopPick" viewBox="0 0 24 24" width="34" height="34" fill="#facc15" style="flex-shrink: 0;">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TAB 4: ADD NEW DEALS -->
+      <div class="tab-content" *ngIf="activeTab === 'DEALS'" style="display: flex; flex-direction: column; align-items: flex-start; gap: 16px; width: 92%; max-width: 620px; margin: 0 auto;">
+        
+        <!-- INSERT PIC Badge Pill -->
+        <div style="background-color: #fce1cd; color: #4a2111; font-weight: 900; font-size: 0.95rem; letter-spacing: 0.5px; padding: 10px 32px; border-radius: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.35);">
+          INSERT PIC
+        </div>
+
+        <!-- Wide Terracotta Upload Box -->
+        <label style="width: 100%; height: 195px; background-color: #c27856; border-radius: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; overflow: hidden; box-shadow: 0 6px 14px rgba(0,0,0,0.4); position: relative;">
+          <input type="file" style="display: none;" (change)="onDealImageUpload($event)" accept="image/*">
+
+          <!-- Plus Circle Icon when empty -->
+          <svg *ngIf="!newDealImage" viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="#fce1cd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="16"></line>
+            <line x1="8" y1="12" x2="16" y2="12"></line>
+          </svg>
+
+          <!-- Uploaded Deal Image Preview -->
+          <img *ngIf="newDealImage" [src]="newDealImage" alt="Deal Preview" style="width: 100%; height: 100%; object-fit: cover;" />
+        </label>
+
+        <!-- Existing Active Deals Thumbnails (with delete option) -->
+        <div *ngIf="dealsList.length > 0" style="display: flex; gap: 10px; overflow-x: auto; width: 100%; padding: 4px 0;">
+          <div *ngFor="let deal of dealsList" style="position: relative; width: 95px; height: 55px; border-radius: 10px; overflow: hidden; border: 2px solid #fce1cd; flex-shrink: 0;">
+            <img [src]="deal.image" alt="Deal" style="width: 100%; height: 100%; object-fit: cover;" />
+            <button (click)="deleteDeal(deal.id)" title="Remove Deal"
+                    style="position: absolute; top: 2px; right: 2px; background: #dc2626; color: white; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 0.65rem; font-weight: bold; cursor: pointer; line-height: 1;">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom-Right Wide ADD Pill Button -->
+        <div style="width: 100%; display: flex; justify-content: flex-end; margin-top: 4px;">
+          <button (click)="confirmAddDeal()" 
+                  style="background-color: #fce1cd; color: #4a2111; border: none; border-radius: 22px; padding: 12px 0; width: 58%; font-weight: 900; font-size: 1rem; letter-spacing: 1px; cursor: pointer; box-shadow: 0 5px 10px rgba(0,0,0,0.4);">
+            ADD
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW & EDIT ITEM DETAILS MODAL OVERLAY                    -->
+  <!-- ========================================================= -->
+  <div class="edit-modal-overlay" *ngIf="selectedEditItem" (click)="closeItemDetails()">
+    <div class="edit-modal-card" (click)="$event.stopPropagation()">
+      <button type="button" class="edit-close-btn" (click)="closeItemDetails()" title="Close">✕</button>
+
+      <div class="edit-modal-header">
+        <h3>ITEM DETAILS &amp; EDIT</h3>
+      </div>
+
+      <!-- Item Image Preview (Click to replace image) -->
+      <label class="edit-modal-img-box" title="Click to change item picture" style="cursor: pointer;">
+        <input type="file" style="display: none;" (change)="onEditImageUpload($event)" accept="image/*" />
+        <img *ngIf="editItemImage; else noImgBlock" [src]="editItemImage" [alt]="editItemName" />
+        <ng-template #noImgBlock>
+          <div class="no-img-placeholder">CLICK TO ADD PICTURE</div>
+        </ng-template>
+      </label>
+
+      <!-- Item Name -->
+      <div class="edit-form-group">
+        <label>ITEM NAME</label>
+        <input type="text" [(ngModel)]="editItemName" placeholder="Enter item name" />
+      </div>
+
+      <!-- Price & Category -->
+      <div class="edit-form-row">
+        <div class="edit-form-group">
+          <label>PRICE (₱)</label>
+          <input type="number" step="0.01" min="0" [(ngModel)]="editItemPrice" placeholder="0.00" />
+        </div>
+
+        <div class="edit-form-group">
+          <label>CATEGORY</label>
+          <select [(ngModel)]="editItemCategory">
+            <option *ngFor="let cat of assignableCategories" [value]="cat">
+              {{ cat }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div class="edit-form-row">
+        <div class="edit-form-group">
+          <label>POINTS ELIGIBLE</label>
+          <label class="points-eligibility-toggle">
+            <input type="checkbox" [(ngModel)]="editItemIsPointsEligible" />
+            <span>Qualifies in specific-item mode</span>
+          </label>
+        </div>
+        <div class="edit-form-group">
+          <label>REWARD POINT COST</label>
+          <input type="number" min="0" max="100000" step="0.01" [(ngModel)]="editItemPointsCost" />
+        </div>
+      </div>
+
+      <!-- Modal Footer Actions -->
+      <div class="edit-modal-actions">
+        <button type="button" class="btn-cancel-edit" (click)="closeItemDetails()">CANCEL</button>
+        <button type="button" class="btn-apply-edit" (click)="saveItemEdits()">UPDATE ITEM</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT CATEGORY MODAL -->
+  <div class="edit-modal-overlay" *ngIf="selectedEditCategory" (click)="closeCategoryEditor()">
+    <div class="edit-modal-card category-edit-card" (click)="$event.stopPropagation()">
+      <button type="button" class="edit-close-btn" (click)="closeCategoryEditor()" title="Close">✕</button>
+
+      <div class="edit-modal-header">
+        <h3>EDIT CATEGORY</h3>
+      </div>
+
+      <div class="edit-form-group">
+        <label for="edit-category-name">CATEGORY NAME</label>
+        <input id="edit-category-name" type="text" [(ngModel)]="editCategoryName"
+               placeholder="Enter category name" autocomplete="off" />
+      </div>
+
+      <div class="edit-modal-actions">
+        <button type="button" class="btn-cancel-edit" (click)="closeCategoryEditor()">CANCEL</button>
+        <button type="button" class="btn-apply-edit" (click)="saveCategoryEdit()">UPDATE CATEGORY</button>
+      </div>
+    </div>
+  </div>
+
+</div> 
