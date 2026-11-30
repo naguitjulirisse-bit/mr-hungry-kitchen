@@ -306,11 +306,11 @@ db.connect((err) => {
   if (err) {
     console.error('Database connection failed:', err);
   } else {
-   db.query('SELECT DATABASE() AS database', (err, results) => {
+db.query('SELECT DATABASE() AS current_db', (err, results) => {
   if (err) {
     console.error('Could not identify connected database:', err);
   } else {
-    console.log('Actually connected to database:', results[0].database);
+    console.log('Actually connected to database:', results[0].current_db);
   }
 });
     // Ensure status column supports UNCONFIRMED, READY, SERVED, and COMPLETED
