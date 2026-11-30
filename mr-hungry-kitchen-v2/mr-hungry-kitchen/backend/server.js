@@ -366,6 +366,7 @@ app.post('/api/register', async (req, res) => {
   const { email, username, contact, password, role } = req.body;
   const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
   const normalizedUsername = typeof username === 'string' ? username.trim() : '';
+  const fullNameValue = normalizedUsername || '';
 
   if (!normalizedEmail || !normalizedUsername || typeof password !== 'string' || !password) {
     return res.status(400).json({ message: 'Please fill in all required fields.' });
@@ -399,18 +400,18 @@ app.post('/api/register', async (req, res) => {
       return res.status(409).json({ message: conflicts.join(' ') });
     }
 
-    try {
-      await connection.query(
-        'INSERT INTO users (email, username, contact, password, role, status) VALUES (?, ?, ?, ?, ?, ?)',
-        [normalizedEmail, normalizedUsername, contact || '', hashedPassword, userRole, userStatus]
-      );
-    } catch (error) {
-      if (error.code !== 'ER_BAD_FIELD_ERROR') throw error;
-      await connection.query(
-        'INSERT INTO users (email, username, contact, password, role) VALUES (?, ?, ?, ?, ?)',
-        [normalizedEmail, normalizedUsername, contact || '', hashedPassword, userRole]
-      );
-    }
+      try {
+    await connection.query(
+      'INSERT INTO users (email, username, full_name, contact, password, role, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [normalizedEmail, normalizedUsername, fullNameValue, contact || '', hashedPassword, userRole, userStatus]
+    );
+  } catch (error) {
+    if (error.code !== 'ER_BAD_FIELD_ERROR') throw error;
+    await connection.query(
+      'INSERT INTO users (email, username, full_name, contact, password, role) VALUES (?, ?, ?, ?, ?, ?)',
+      [normalizedEmail, normalizedUsername, fullNameValue, contact || '', hashedPassword, userRole]
+    );
+  }
 
     return res.status(201).json({ message: 'User registered successfully!' });
   } catch (error) {
