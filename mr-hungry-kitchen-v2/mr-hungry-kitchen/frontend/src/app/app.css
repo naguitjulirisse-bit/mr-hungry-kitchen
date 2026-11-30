@@ -1,3 +1,4 @@
+
 .welcome-screen {
   position: relative;
   isolation: isolate;
@@ -162,6 +163,82 @@
 
 .guest-btn:hover {
   background-color: #8d4528;
+}
+
+/* --- CASHIER CONTACT SECTION --- */
+.cashier-contact {
+  margin-top: 10px;
+  padding: 18px 14px;
+  border-radius: 6px;
+  background-color: #ffdec1;
+  text-align: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+  border: 1px solid #d99a70;
+}
+
+.cashier-contact-copy {
+  margin-bottom: 14px;
+}
+
+.cashier-title {
+  margin: 0 0 8px;
+  color: #613318;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.3px;
+}
+
+.cashier-description {
+  margin: 0;
+  color: #4a2c1b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.facebook-contact-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  border: 2px solid #8d4528;
+  border-radius: 6px;
+  background-color: #b05c36;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  letter-spacing: 0.3px;
+  transition: background-color 0.2s, transform 0.15s;
+}
+
+.facebook-contact-btn:hover {
+  background-color: #8d4528;
+  transform: translateY(-1px);
+}
+
+.facebook-contact-btn:focus-visible {
+  outline: 3px solid #613318;
+  outline-offset: 3px;
+}
+
+.facebook-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  color: #b05c36;
+  font-family: Arial, sans-serif;
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1;
 }
 
 .error-banner {
