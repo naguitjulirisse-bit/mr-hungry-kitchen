@@ -306,7 +306,13 @@ db.connect((err) => {
   if (err) {
     console.error('Database connection failed:', err);
   } else {
-    console.log('Connected to MySQL database (mr_hungry_db)');
+   db.query('SELECT DATABASE() AS database', (err, results) => {
+  if (err) {
+    console.error('Could not identify connected database:', err);
+  } else {
+    console.log('Actually connected to database:', results[0].database);
+  }
+});
     // Ensure status column supports UNCONFIRMED, READY, SERVED, and COMPLETED
     db.query(
       "ALTER TABLE orders MODIFY COLUMN status VARCHAR(32) NOT NULL DEFAULT 'UNCONFIRMED'",
