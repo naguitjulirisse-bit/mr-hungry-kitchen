@@ -183,6 +183,13 @@ async function addColumnIfMissing(table, column, definition) {
 }
 
 async function initializeLoyaltySchema() {
+  const [fullNameCols] = await db.promise().query(
+    `SELECT COLUMN_TYPE FROM information_schema.columns
+     WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'full_name'`
+  );
+  if (fullNameCols.length) {
+    await db.promise().query("ALTER TABLE users MODIFY full_name VARCHAR(255) NULL DEFAULT ''");
+  }
   await addColumnIfMissing('products', 'points_earned', 'INT UNSIGNED NOT NULL DEFAULT 0');
   await addColumnIfMissing('products', 'points_cost', 'DECIMAL(12, 2) UNSIGNED NOT NULL DEFAULT 0.00');
   await db.promise().query(
