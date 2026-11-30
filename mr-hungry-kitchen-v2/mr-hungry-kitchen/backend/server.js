@@ -183,13 +183,6 @@ async function addColumnIfMissing(table, column, definition) {
 }
 
 async function initializeLoyaltySchema() {
-  const [fullNameCols] = await db.promise().query(
-    `SELECT COLUMN_TYPE FROM information_schema.columns
-     WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'full_name'`
-  );
-  if (fullNameCols.length) {
-    await db.promise().query("ALTER TABLE users MODIFY full_name VARCHAR(255) NULL DEFAULT ''");
-  }
   await addColumnIfMissing('products', 'points_earned', 'INT UNSIGNED NOT NULL DEFAULT 0');
   await addColumnIfMissing('products', 'points_cost', 'DECIMAL(12, 2) UNSIGNED NOT NULL DEFAULT 0.00');
   await db.promise().query(
@@ -374,6 +367,7 @@ app.post('/api/register', async (req, res) => {
 
   let connection;
   let registrationLockAcquired = false;
+
   try {
     const hashedPassword = await bcrypt.hash(password, 10);
     const userRole = role || 'customer';
@@ -400,18 +394,18 @@ app.post('/api/register', async (req, res) => {
       return res.status(409).json({ message: conflicts.join(' ') });
     }
 
-      try {
-  await connection.query(
-    'INSERT INTO users (email, username, full_name, contact, password, password_hash, role, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    [normalizedEmail, normalizedUsername, fullNameValue, contact || '', hashedPassword, hashedPassword, userRole, userStatus]
-  );
-} catch (error) {
-  if (error.code !== 'ER_BAD_FIELD_ERROR') throw error;
-  await connection.query(
-    'INSERT INTO users (email, username, full_name, contact, password, password_hash, role) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [normalizedEmail, normalizedUsername, fullNameValue, contact || '', hashedPassword, hashedPassword, userRole]
-  );
-}
+    try {
+      await connection.query(
+        'INSERT INTO users (email, username, full_name, contact, password, password_hash, role, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [normalizedEmail, normalizedUsername, fullNameValue, contact || '', hashedPassword, hashedPassword, userRole, userStatus]
+      );
+    } catch (error) {
+      if (error.code !== 'ER_BAD_FIELD_ERROR') throw error;
+      await connection.query(
+        'INSERT INTO users (email, username, full_name, contact, password, password_hash, role) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [normalizedEmail, normalizedUsername, fullNameValue, contact || '', hashedPassword, hashedPassword, userRole]
+      );
+    }
 
     return res.status(201).json({ message: 'User registered successfully!' });
   } catch (error) {
@@ -424,8 +418,8 @@ app.post('/api/register', async (req, res) => {
     if (connection && registrationLockAcquired) {
       try {
         await connection.query('SELECT RELEASE_LOCK(?)', ['mr_hungry_user_registration']);
-      } catch (error) {
-        console.error('Could not release registration lock:', error.message);
+      } catch (releaseError) {
+        console.error('Could not release registration lock:', releaseError.message);
       }
     }
     connection?.release();
