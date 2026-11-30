@@ -401,17 +401,17 @@ app.post('/api/register', async (req, res) => {
     }
 
       try {
-    await connection.query(
-      'INSERT INTO users (email, username, full_name, contact, password, role, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [normalizedEmail, normalizedUsername, fullNameValue, contact || '', hashedPassword, userRole, userStatus]
-    );
-  } catch (error) {
-    if (error.code !== 'ER_BAD_FIELD_ERROR') throw error;
-    await connection.query(
-      'INSERT INTO users (email, username, full_name, contact, password, role) VALUES (?, ?, ?, ?, ?, ?)',
-      [normalizedEmail, normalizedUsername, fullNameValue, contact || '', hashedPassword, userRole]
-    );
-  }
+  await connection.query(
+    'INSERT INTO users (email, username, full_name, contact, password, password_hash, role, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [normalizedEmail, normalizedUsername, fullNameValue, contact || '', hashedPassword, hashedPassword, userRole, userStatus]
+  );
+} catch (error) {
+  if (error.code !== 'ER_BAD_FIELD_ERROR') throw error;
+  await connection.query(
+    'INSERT INTO users (email, username, full_name, contact, password, password_hash, role) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [normalizedEmail, normalizedUsername, fullNameValue, contact || '', hashedPassword, hashedPassword, userRole]
+  );
+}
 
     return res.status(201).json({ message: 'User registered successfully!' });
   } catch (error) {
